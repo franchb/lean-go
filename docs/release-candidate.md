@@ -65,9 +65,11 @@ the [alpha.7 walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.7
 its [tagged walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.4/docs/release-candidate.md).
 Local candidate results do not establish a public tag's availability, module
 checksum or future workflow state. The proof check of these tags accepts a
-theorem that a hostile proof file added without the kernel
-([status](../README.md#status)): reproduce a tag to compare its artifacts, not
-to certify proofs you did not write.
+theorem that a hostile proof file added without the kernel, and it binds
+evidence to a generated package without regenerating it, so a hand-edited Go
+file with a re-hashed manifest passes ([status](../README.md#status)).
+Reproduce a tag to compare its artifacts, not to certify proofs you did not
+write or packages you did not generate.
 
 ## Run the complete source-to-Go check
 

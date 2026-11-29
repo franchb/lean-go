@@ -282,8 +282,12 @@ switched off (`debug.skipKernelTC` and `addDecl`), and a false statement is
 recorded as checked, with an empty axiom list. Proof files without such code
 were kernel-checked when they were built, so evidence for proofs you wrote
 or reviewed stands; evidence for anyone else's proofs from those tags does
-not. The check on `main` replays every declaration through the kernel in a
-separate process
+not. The same tags also bind evidence to a generated package by the file
+digests in its manifest and never regenerate the package, so a hand-edited Go
+file passes once the manifest is re-hashed: their evidence does not show that
+the Go files are the generator's output. The check on `main` replays every
+declaration through the kernel in a separate process, and exports and emits
+the package again to compare it byte for byte
 ([what it guarantees](docs/proof-contracts.md#evidence-and-assurance)). No
 tag contains it yet: pin a commit of `main`.
 
