@@ -154,6 +154,13 @@ lean-go check-proofs \
   --evidence /path/to/my-library/proof-evidence.json
 ```
 
+Add `--require-validation X.validation.json` to either command to make it
+fail unless a complete [translation-validation](research/translation-validation.md)
+report exists for exactly the IR in the manifest, and `--revalidate` to have
+that report reproduced by a fresh validation instead of read on trust
+([rules](cli.md#require-the-validation-report)). Without the first, the proof
+check says nothing about whether the IR was validated.
+
 Use the same lean-go checkout or release to regenerate artifacts and proof
 evidence; reproducing a published release requires that release's examples
 and CLI together ([installation](cli.md#install)).
@@ -392,5 +399,5 @@ source and theorem regression checks and recheck the tracked quota evidence.
 The installed-CLI check regenerates clamp, flags, words, bytes, header, wire16,
 crc16, adler32, normalizer and clock with a built and a module-installed
 binary, checks exact evidence against an independent claim inventory and
-deploys only Go sources, freshly checking 61 source claims per binary; see the
+deploys only Go sources, freshly checking 63 source claims per binary; see the
 [CLI guide](cli.md#verify-an-installation).

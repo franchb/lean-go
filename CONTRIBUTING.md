@@ -45,6 +45,22 @@ Windows:
 go run ./cmd/lean-go-dev installed-cli
 ```
 
+Fuzz targets get 10 seconds in the pull-request checks (the frame round trip
+only) and 3 minutes each, every night, in the
+["Fuzz" workflow](.github/workflows/fuzz.yml). That workflow asks
+`go test -list` for the targets of every tracked module, so a new `Fuzz`
+function is picked up without editing it, and it runs the fuzz targets of the
+two generated harnesses through `LEAN_GO_NATIVE_FUZZ` and
+`LEAN_GO_FORMATS_FUZZ`. A failing input is kept as a workflow artifact; the
+generated harnesses are built outside the test's temporary directory for that
+(`LEAN_GO_NATIVE_HARNESS`, `LEAN_GO_FORMATS_HARNESS`), and a pull request that
+changes the workflow checks that the uploads find a file written where a
+failing input would be. To run one target yourself:
+
+```sh
+go test -run '^$' -fuzz '^FuzzDecode$' -fuzztime 3m ./internal/moduleir/
+```
+
 ## Regenerate tracked artifacts
 
 Generated Go, IR, proof evidence, wire-format examples and validation reports
@@ -66,6 +82,17 @@ table, which must match the one in
 [translation-validation.md](docs/research/translation-validation.md#9-coverage).
 Review the changed source, IR, manifest and evidence together. Source bytes
 are hashed, so keep repository text in LF form.
+
+## Versions and release tags
+
+`internal/cli.Version` is what `lean-go version` prints and the walkthrough
+receipt records as `candidate`. It is the Go module tag in SemVer form without
+its `v`. Between releases it is the latest release with `.dev` appended
+(`0.1.0-alpha.15.dev`), which SemVer orders after that release and before the
+next one. A release commit sets the new release (`0.1.0-alpha.16`), the tag on
+that commit is `v` and the version, and the following commit appends `.dev`
+again (`0.1.0-alpha.16.dev`). On a tag, the "Installed CLI" workflow fails if
+the version is a development version or differs from the tag.
 
 ## Extraction changes
 

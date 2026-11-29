@@ -285,6 +285,12 @@ LEAN_GO_FORMATS_FUZZ=30s go test -count=1 -run TestNativeAdapterMatchesMeteredAd
 LEAN_GO_FORMATS_BENCH=1 go test -count=1 -v -run TestNativeAdapterMatchesMeteredAdapter ./internal/wireformat
 ```
 
+The modules are built in a temporary directory. With
+`LEAN_GO_FORMATS_HARNESS=DIR` they are built in `DIR/<format>` and kept, so
+that an input the fuzzer found
+(`DIR/<format>/differential/testdata/fuzz/FuzzNativeMatchesMetered/`) is
+still there after the run.
+
 A 30-second run of each DNS fuzz target found no failure: `FuzzParse`
 3,475,558 executions, `FuzzRoundTrip` 2,576,488 and
 `FuzzNativeMatchesMetered` 2,343,884.

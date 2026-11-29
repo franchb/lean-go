@@ -20,10 +20,16 @@ lean-go doctor
 
 `go install` puts the binary in `$(go env GOBIN)`, or `$(go env GOPATH)/bin`
 when `GOBIN` is unset; `go build -o DIR/lean-go ./cmd/lean-go` writes it
-elsewhere. `lean-go version` prints the tool version (`0.1.0a15` in this
-checkout), the Go release that built it and the digest of its pipeline
-sources. `lean-go doctor` checks the Go release, Lean, Lake and the producer
-cache, and exits nonzero if a check fails.
+elsewhere. `lean-go version` prints the tool version, the Go release that
+built it and the digest of its pipeline sources. The version is the Go module
+tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`;
+between releases it is the latest release with `.dev` appended
+(`0.1.0-alpha.15.dev` in this checkout), which sorts after that release and
+before the next. When Go recorded a module version in
+the binary, that follows in parentheses: the tag after
+`go install ...@<tag>`, a pseudo-version after `go build` in a checkout.
+`lean-go doctor` checks the Go release, Lean, Lake and the producer cache, and
+exits nonzero if a check fails.
 
 A release tag that contains this command can be installed without a checkout:
 
@@ -157,7 +163,7 @@ program, that the IR agrees with the Lean source functions, using the
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved, and then publishes neither the package nor the IR |
+| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved and every established root is witnessed (`checked`), and then publishes neither the package nor the IR; there is no option to waive the witnesses |
 | `--validation-report FILE` | next to the IR: `X.ir.json` → `X.validation.json` | the deterministic report |
 | `--validation-diagnostics FILE` | not written | timings, heartbeat counts, full failure messages and the process attempts |
 | `--validate-memory-mb N` | 4096 | memory limit of the validation process, in MiB |
@@ -168,7 +174,8 @@ program, that the IR agrees with the Lean source functions, using the
 `lean-go validate --source-dir DIR --module M --root R… --ir FILE` does the
 same for an IR file that already exists: it exports again in a fresh
 workspace, requires the result to be byte-identical to `FILE`, and writes the
-report (`--validate` defaults to `report` there).
+report. There `--validate` takes `report` (the default) or `require`; `off`
+is not a choice.
 
 **How it runs.** The export is unchanged. After the complete IR has been
 computed, a second Lean process runs the validation harness in the same
@@ -188,15 +195,24 @@ under the default cap (a whole program peaks at about 1.7 GB, most of it the
 imported environment); an obligation whose kernel check outgrows it is
 reported `failed: memory limit` instead of exhausting the machine.
 
-**Reports.** The report (`lean-go-validation/v2`) is deterministic: two runs on
+**Reports.** The report (`lean-go-validation/v3`) is deterministic: two runs on
 the same inputs and budgets write the same bytes. It records the module and
 roots, the SHA-256 of the IR it validated, the compiler, the budget, the
 digests of the validation library (`producer/LeanGo/Validate*` and the runner
 `tool/lean-go/validate`), and, per function, its kind, specification, status,
 reason class, theorem name and statement and axioms; per root, its status,
-call closure and the whole-program statements. Timings and heartbeat counts go
-only to the diagnostics file (`lean-go-validation-diagnostics/v1`). Validation
-files never enter the IR `inputs` or the manifest.
+call closure, the whole-program statements and its non-vacuity witnesses
+(`witnesses`: status, reason class, fuel and the theorem and statement of each
+case). Timings and heartbeat counts go only to the diagnostics file
+(`lean-go-validation-diagnostics/v1`). Validation files never enter the IR
+`inputs` or the manifest.
+
+The commands print one summary line, `validation: P/F functions proved, E/R
+roots established, W/R roots witnessed; report in FILE`, followed by one line
+per function or root that is not proved and per established root whose
+witnesses are not `checked` (once, with the reason). The counts are computed
+from the report's entries; a report whose recorded summary disagrees with
+them is rejected.
 
 **What is proved.** For each proved function, the kernel-checked statement
 `Callable.Rel Eq (evalBody (Spec.env spec) prog.F) spec_F`; for each
@@ -205,9 +221,21 @@ explicit form: whenever the IR program returns a value for encoded arguments,
 it is the encoding of the source function's result. Only the three standard
 axioms are accepted.
 
+**Non-vacuity witnesses.** For each established root, at most four fixed
+sample inputs built from its parameter types, at fuel 64, give the
+kernel-checked theorem `prog.run 64 "R" [encode c…] = some (encode (R c…))`.
+`checked` means the program returns on these inputs, nothing more. A root's
+witnesses are `checked` (every case returned), `failed` (the kernel showed
+that the program returns `none` on a generated input) or `not_attempted`
+with a reason class, for example `no_samples`, a budget, or a skip after the
+witness took the validation process down (the rerun skips it, as for an
+obligation). `require` fails unless every established root is `checked`;
+there is no option to waive this. `report` never fails.
+
 **What is not proved.** Termination and progress: a program that never
-returns satisfies the statement (partial correctness only). Which roots are
-exported is still the producer's choice.
+returns satisfies the statement (partial correctness only); the witnesses
+cover only their generated inputs. Which roots are exported is still the
+producer's choice.
 
 **What stays trusted.** The Lean kernel; the IR semantics in
 `producer/LeanGo/Validate` (that it describes what the Go printer implements);
@@ -225,7 +253,8 @@ import restrictions and resource limits are unchanged; see
 
 The symlink rule covers paths as well as files. No existing component of the
 source directory, of the package output directory, or of the contract,
-manifest and evidence paths given to `check-proofs` may be a symbolic link, so
+manifest, evidence and validation report paths given to `check-proofs` may be
+a symbolic link, so
 a project reached through a linked directory is rejected; give the real path
 instead. On macOS, `/tmp` and `/var` are links into `/private`: name
 `/private/tmp/...` or work below your home directory. CI covers Linux and
@@ -319,6 +348,75 @@ library; they do not need Lean, Lake or a C compiler.
 
 For a proof about multiple generated packages, repeat `--component-manifest NAME PATH` for each named component. [Composition contract and CLI example](proof-contracts.md#bind-one-proof-to-multiple-generated-packages)
 
+### Require the validation report
+
+The proof check is about the Lean function; [translation validation](#translation-validation)
+is about the IR. `--require-validation REPORT` makes one command insist on
+both for the same program:
+
+```sh
+lean-go generate --source-dir source --module Clamp --root Clamp.clamp \
+  --out clampnative --ir-output clamp.ir.json --validate require
+lean-go check-proofs --contract proof-contract.json \
+  --manifest clampnative/manifest.json --evidence native-proof-evidence.json \
+  --require-validation clamp.validation.json --revalidate
+```
+
+`check-proofs` then also fails, before it builds any proof and without writing
+evidence, unless the report
+
+- has this lean-go's report schema and was written with its validation
+  library and runner (the `library` digests are compared; a report from
+  another version must be produced again);
+- validated exactly the IR recorded in the manifest. The manifest holds that
+  IR whole, as `program`; in the encoding of an IR file its SHA-256 is the
+  report's `ir_sha256`. The manifest's own `ir_sha256` digests another
+  encoding of the same program and is not the value to compare;
+- names the compiler the package was generated with (`lean_version` and
+  `lean_commit` of the manifest's program), which must be one this lean-go
+  admits;
+- names the module and the roots of that IR, lists each of its functions
+  once and no other, and has no entry for anything that is not one of its
+  roots;
+- names a theorem for every function it calls proved and for every root it
+  calls established;
+- has a `summary` that equals the counts of its own entries. The counts the
+  command prints, on success and in a refusal, are counted from the entries;
+- records the validation budget this command expects: the default one, or
+  the one named here with `--validate-heartbeats`, `--validate-timeout-ms`,
+  `--validate-memory-mb` and `--validate-process-timeout`, which take the
+  values they take for [`validate`](#translation-validation). The expected
+  budget never comes from the report, so a report produced under other
+  limits needs the same options here;
+- is complete: the run completed, the validated program is the exported IR,
+  every function is proved, every root is established and the witnesses of
+  every root are `checked`. A root whose witnesses failed or were not
+  attempted, for whatever reason, is refused like a root that is not
+  established.
+
+On success a second line names the report and its counts. For a composition,
+repeat the option: every component's IR needs a report, and every report must
+belong to a component. A metered and a native package of one IR share its
+report.
+
+**These checks read the report. They do not prove anything again.** They
+establish where a report comes from and what it says: a file written by hand
+to satisfy the list above satisfies it, whether or not a validation ever ran.
+Without `--revalidate` the option is therefore as good as the file. That is
+enough when the same job produced the report a step earlier, with
+`generate --validate require` or `lean-go validate`; it is not enough for a
+report that was committed, downloaded or handed over.
+
+`--revalidate` takes nothing in the file on trust. For every report it runs
+the validation again in a private directory: the sources named by the
+contract are exported, the export must be the manifest's program byte for
+byte, and that program is validated under the expected budget. The given file
+must then equal the fresh report byte for byte. Anything else is refused,
+another theorem name and another encoding of the same contents included, and
+the refusal gives the counts of the fresh validation. It costs one validation
+per report and needs Lean, as the proof check does. Use it in release CI and
+wherever the report was not produced by the job that checks it.
+
 ## Verify an installation
 
 <a id="verify-an-installation-build"></a>
@@ -343,7 +441,7 @@ package, and a rejected source that must leave the earlier package, IR and
 evidence unchanged. Both binaries then regenerate every standalone demo (clamp,
 flags, words, bytes, header, wire16, crc16, adler32, normalizer and clock) from
 a copy, compare package, IR and evidence bytes with the tracked ones, freshly
-check all 61 source claims against an independent inventory, test and run each
+check all 63 source claims against an independent inventory, test and run each
 copied consumer with Go alone and compare its output with the expected text,
 and check the two checked-frame composition claims against both component
 manifests. `--without-lean` restricts the run to the binaries, help, version
