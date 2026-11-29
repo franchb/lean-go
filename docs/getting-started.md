@@ -7,10 +7,10 @@ on `PATH`.
 
 ## Install the command
 
-From a lean-go checkout:
+From the release tag, or from a lean-go checkout with `go install ./cmd/lean-go`:
 
 ```sh
-go install ./cmd/lean-go
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.16
 lean-go doctor
 ```
 

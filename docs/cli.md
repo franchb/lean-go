@@ -9,11 +9,12 @@ only the pinned Lean and Lake on `PATH`. The producer's Lean sources are
 embedded in the binary, so it runs from any directory without a checkout.
 
 Install Lean/Lake **4.36.0** (commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`)
-with elan, then install lean-go from a checkout:
+with elan, then install lean-go, from the release tag or from a checkout:
 
 ```sh
 elan toolchain install leanprover/lean4:v4.36.0
-go install ./cmd/lean-go
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.16   # the release
+go install ./cmd/lean-go                                            # or: the checkout you are in
 lean-go version
 lean-go doctor
 ```
@@ -22,26 +23,27 @@ lean-go doctor
 when `GOBIN` is unset; `go build -o DIR/lean-go ./cmd/lean-go` writes it
 elsewhere. `lean-go version` prints the tool version, the Go release that
 built it and the digest of its pipeline sources. The version is the Go module
-tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`;
-between releases it is the latest release with `.dev` appended
-(`0.1.0-alpha.15.dev` in this checkout), which sorts after that release and
+tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`:
+`0.1.0-alpha.16` in this tree, which is that release. Between releases it is
+the latest release with `.dev` appended, which sorts after that release and
 before the next. When Go recorded a module version in
 the binary, that follows in parentheses: the tag after
 `go install ...@<tag>`, a pseudo-version after `go build` in a checkout.
 `lean-go doctor` checks the Go release, Lean, Lake and the producer cache, and
 exits nonzero if a check fails.
 
-A release tag that contains this command can be installed without a checkout:
+`v0.1.0-alpha.16` is the first release tag that contains this command; it and
+later tags install without a checkout:
 
 ```sh
 go install github.com/franchb/lean-go/cmd/lean-go@<tag>
 ```
 
-No published tag contains it yet: tags up to `v0.1.0-alpha.15` have only the
+Tags up to `v0.1.0-alpha.15` have only the
 legacy `lean-go -in FILE -out DIR` form of this command, and their
 generation and proof commands are the Python package of that tag (see its
 [tagged guide](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.15/docs/cli.md)).
-For this checkout, `go run ./cmd/lean-go-dev installed-cli` serves a module
+For a checkout, `go run ./cmd/lean-go-dev installed-cli` serves a module
 archive of the tracked files from a local proxy and installs it with exactly
 this `go install` form; the archive contains the embedded producer and the
 installed binary passes the same checks as a checkout build (see

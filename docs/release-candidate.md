@@ -1,17 +1,17 @@
 # Check source proofs, generated Go and deployment
 
-Use the CLI and examples from the same checkout or release tag. This checkout
-is lean-go `0.1.0-alpha.15.dev`, the development version after
-`v0.1.0-alpha.15`, with generator v20. It defaults to stable Lean 4.36.0; its
+Use the CLI and examples from the same checkout or release tag. This tree
+is lean-go `0.1.0-alpha.16`, the release tagged `v0.1.0-alpha.16`, with
+generator v20. It defaults to stable Lean 4.36.0; its
 other supported compiler is 4.36.0-rc2.
-[Alpha.15 release notes](releases/v0.1.0-alpha.15.md)
+[Alpha.16 release notes](releases/v0.1.0-alpha.16.md)
 
 This walkthrough checks fresh source theorems, generated artifacts and isolated
 Go consumers. APIs remain experimental. The [byte article](articles/proved-byte-codec.md)
 explains the current application; the [clamp article](articles/lean-proofs-to-go.md)
 is a historical walkthrough and retains its original release context.
 
-## Check this development checkout
+## Check this checkout
 
 Use Go **1.27.4** and pinned Lean **4.36.0** at commit
 `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, with Go, Lean and Lake on `PATH`.
@@ -56,6 +56,8 @@ proof evidence use generator v20 and the single IR schema `lean-go-ir/v24`.
 
 ## Reproduce a published tag
 
+`v0.1.0-alpha.16` is the first tag with the Go command: reproduce it, and any
+later tag, by running this walkthrough in a checkout of the tag.
 Published tags up to `v0.1.0-alpha.15` predate the Go command: their
 generation and proof checks are the Python package and verifier scripts of that
 tag. Reproduce such a tag with the walkthrough tracked in it, for example the
@@ -65,7 +67,8 @@ the [alpha.7 walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.7
 (three demos, 18 source claims). Alpha.4 remains paired with Lean 4.35.0; use
 its [tagged walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.4/docs/release-candidate.md).
 Local candidate results do not establish a public tag's availability, module
-checksum or future workflow state. The proof check of these tags accepts a
+checksum or future workflow state. The proof check of the tags up to
+`v0.1.0-alpha.15` accepts a
 theorem that a hostile proof file added without the kernel, and it binds
 evidence to a generated package without regenerating it, so a hand-edited Go
 file with a re-hashed manifest passes ([status](../README.md#status)).
@@ -87,7 +90,7 @@ and seeded cases with an independent integer model, including values above
 2^53 and `math.MaxUint64`.
 
 Success prints a JSON receipt with `"status": "passed"`,
-`"candidate": "0.1.0-alpha.15.dev"`, tool identities (the Go release, the Lean version
+`"candidate": "0.1.0-alpha.16"`, tool identities (the Go release, the Lean version
 and commit, and `lean_go_pipeline`, the digest of the pipeline sources),
 checked claims, source/proof/tool hashes, the generated manifest and IR hashes,
 the digest of the walkthrough's own source and the consumer case count. It
@@ -109,7 +112,7 @@ module:
 
 ```sh
 CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off \
-  LEAN_GO_RELEASE_VERSION=v0.1.0-alpha.15 \
+  LEAN_GO_RELEASE_VERSION=v0.1.0-alpha.16 \
   go test -count=1 -run '^TestTaggedReleaseConsumer$' -v ./integration
 ```
 
@@ -136,7 +139,7 @@ CGO_ENABLED=0 GOTOOLCHAIN=local GOWORK=off \
 The candidate test exercises Go packages through a temporary module proxy,
 including quota and multi-root composition, without substituting a local
 `replace`. The candidate checkout serves a synthetic archive as
-`v0.1.0-alpha.15` from that local proxy. This checks the local archive's Go
+`v0.1.0-alpha.16` from that local proxy. This checks the local archive's Go
 behavior; it does not establish public tag availability or the checksum of a
 future published module.
 
