@@ -134,6 +134,33 @@ func foldProgram(t testing.TB, names []string) *moduleir.Program {
 	return p
 }
 
+// boolProgram is Ex.pick (flag : Bool) : Bool returning flag when it is true
+// and the constant true otherwise: a parameter named true would capture the
+// constant and still type-check.
+func boolProgram(t testing.TB) *moduleir.Program {
+	t.Helper()
+	boolType := moduleir.TypeDecl{Name: "Bool", Constructors: []moduleir.Constructor{{Name: "Bool.false", Fields: []string{}}, {Name: "Bool.true", Tag: 1, Fields: []string{}}}}
+	body := &moduleir.Code{Op: "cases", Var: 1, Type: "Bool", Result: "Bool", Alts: []moduleir.Alt{
+		{Constructor: "Bool.false", Params: []moduleir.Param{}, Body: &moduleir.Code{Op: "let", Bind: &moduleir.Param{ID: 2, Type: "Bool"},
+			Value: &moduleir.Value{Kind: "constructor", Name: "Bool.true", Args: []int{}}, Next: &moduleir.Code{Op: "return", Var: 2}}},
+		{Constructor: "Bool.true", Params: []moduleir.Param{}, Body: &moduleir.Code{Op: "return", Var: 1}},
+	}}
+	p := &moduleir.Program{
+		Schema: moduleir.Schema, Profile: moduleir.Profile, Stage: moduleir.Stage, LeanVersion: moduleir.LeanVersion, LeanCommit: moduleir.LeanCommit,
+		Module: "Ex", Roots: []string{"Ex.pick"}, Inputs: map[string]string{"Ex.lean": strings.Repeat("0", 64)},
+		Types: []moduleir.TypeDecl{boolType}, Claims: []moduleir.Claim{}, Rewrites: []moduleir.Rewrite{},
+		Functions:  []moduleir.Function{{Name: "Ex.pick", Params: []moduleir.Param{{ID: 1, Type: "Bool"}}, Result: "Bool", Body: body}},
+		Provenance: []moduleir.Provenance{{Name: "Ex.pick", Dependencies: []string{"Bool"}, Rewrites: []moduleir.Rewrite{}}},
+		API:        &moduleir.APIMetadata{Parameters: map[string][]string{"Ex.pick": {""}}, Records: map[string][]string{}},
+	}
+	features, err := moduleir.UsedFeatures(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Features = features
+	return p
+}
+
 // funcLine returns the line of src that declares the function name.
 func funcLine(t testing.TB, src, name string) string {
 	t.Helper()
@@ -313,16 +340,23 @@ func TestEmbeddedKeepsNumberedParameters(t *testing.T) {
 // typeCheck type-checks a generated package in process.
 func typeCheck(t testing.TB, files map[string][]byte) *types.Package {
 	t.Helper()
-	pkg, err := checkPackage(files)
+	c, err := checkPackage(files)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, files["functions.go"])
 	}
-	return pkg
+	return c.pkg
+}
+
+// checked is a type-checked generated package.
+type checked struct {
+	pkg   *types.Package
+	info  *types.Info
+	files []*ast.File // in file name order
 }
 
 var sourceImporter = importer.ForCompiler(token.NewFileSet(), "source", nil)
 
-func checkPackage(files map[string][]byte) (*types.Package, error) {
+func checkPackage(files map[string][]byte) (*checked, error) {
 	fset := token.NewFileSet()
 	var parsed []*ast.File
 	var names []string
@@ -340,7 +374,7 @@ func checkPackage(files map[string][]byte) (*types.Package, error) {
 		parsed = append(parsed, f)
 	}
 	conf := types.Config{Importer: sourceImporter}
-	info := &types.Info{Defs: map[*ast.Ident]types.Object{}}
+	info := &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}}
 	pkg, err := conf.Check("extracted", fset, parsed, info)
 	if err != nil {
 		return nil, err
@@ -375,7 +409,99 @@ func checkPackage(files map[string][]byte) (*types.Package, error) {
 			}
 		}
 	}
-	return pkg, nil
+	return &checked{pkg, info, parsed}, nil
+}
+
+// alphaEquivalent requires that named differs from unnamed, the same program
+// generated without parameter names, only in the names of root parameters.
+// The two syntax trees must have the same shape; an identifier must denote
+// parameter k of its function in one package exactly when it does in the
+// other, and every other identifier must have the same name and denote the
+// object declared at the corresponding place (or the same package-level or
+// universe object). This does not rely on the rule that chooses the names:
+// it catches a parameter that captures a use of another object.
+func alphaEquivalent(unnamed, named *checked) error {
+	type ref struct {
+		param   string // "function/k" for a parameter
+		key     string // the object otherwise
+		name    string
+		pos     token.Pos
+		nodeIdx int
+	}
+	refs := func(c *checked) ([]ref, []string) {
+		var nodes []ast.Node
+		var shapes []string
+		for _, f := range c.files {
+			ast.Inspect(f, func(n ast.Node) bool {
+				if n != nil {
+					nodes = append(nodes, n)
+					shapes = append(shapes, fmt.Sprintf("%T", n))
+				}
+				return true
+			})
+		}
+		index := map[token.Pos]int{} // declaring identifier -> node index
+		params := map[types.Object]string{}
+		for i, n := range nodes {
+			if id, ok := n.(*ast.Ident); ok {
+				if obj := c.info.Defs[id]; obj != nil {
+					index[obj.Pos()] = i
+				}
+			}
+			if fn, ok := n.(*ast.FuncDecl); ok {
+				k := 0
+				for _, field := range fn.Type.Params.List {
+					for _, name := range field.Names {
+						params[c.info.Defs[name]] = fmt.Sprintf("%s/%d", fn.Name.Name, k)
+						k++
+					}
+				}
+			}
+		}
+		var out []ref
+		for i, n := range nodes {
+			id, ok := n.(*ast.Ident)
+			if !ok {
+				continue
+			}
+			obj := c.info.Defs[id]
+			if obj == nil {
+				obj = c.info.Uses[id]
+			}
+			r := ref{name: id.Name, pos: id.Pos(), nodeIdx: i}
+			switch {
+			case obj == nil:
+				r.key = "none"
+			case params[obj] != "":
+				r.param = params[obj]
+			case obj.Parent() == types.Universe:
+				r.key = "universe " + obj.Name()
+			case obj.Parent() == c.pkg.Scope():
+				r.key = "package " + obj.Name()
+			default:
+				if at, ok := index[obj.Pos()]; ok {
+					r.key = fmt.Sprintf("%T at node %d", obj, at)
+				} else {
+					r.key = fmt.Sprintf("%T %s", obj, obj.Name())
+				}
+			}
+			out = append(out, r)
+		}
+		return out, shapes
+	}
+	a, shapeA := refs(unnamed)
+	b, shapeB := refs(named)
+	if !slices.Equal(shapeA, shapeB) || len(a) != len(b) {
+		return fmt.Errorf("syntax trees differ in shape")
+	}
+	for i := range a {
+		x, y := a[i], b[i]
+		if x.param != y.param || x.param == "" && (x.name != y.name || x.key != y.key) {
+			return fmt.Errorf("identifier %d: unnamed %q (%s%s) at %v, named %q (%s%s) at %v",
+				i, x.name, x.param, x.key, x.pos, y.name, y.param, y.key, y.pos)
+		}
+	}
+	return nil
 }
 
 // identifierTokens collects every identifier in the generated Go files.
@@ -458,6 +584,7 @@ func TestAdversarialParameterNames(t *testing.T) {
 		"own":       paramProgram(t, 3, true, []string{"", "", ""}),
 		"plain":     paramProgram(t, 2, false, []string{"", ""}),
 		"failing":   foldProgram(t, []string{"", ""}),
+		"boolean":   boolProgram(t),
 	}
 	programs["reversed"] = reversedConstructors(loadIR(t, filepath.Join(repoRoot(t), "testdata/trees.ir.json")))
 	for name, base := range programs {
@@ -469,7 +596,11 @@ func TestAdversarialParameterNames(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := signatures(typeCheck(t, unnamed))
+			base0, err := checkPackage(unnamed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := signatures(base0.pkg)
 			pool := slices.Clone(odd)
 			pool = append(pool, identifierTokens(unnamed)...)
 			slices.Sort(pool)
@@ -499,14 +630,40 @@ func TestAdversarialParameterNames(t *testing.T) {
 				if err != nil {
 					t.Fatalf("round %d: %v", k, err)
 				}
-				pkg, err := checkPackage(files)
+				c, err := checkPackage(files)
 				if err != nil {
 					t.Fatalf("round %d (%v): %v\n%s", k, p.API.Parameters, err, files["functions.go"])
 				}
-				if got := signatures(pkg); fmt.Sprint(got) != fmt.Sprint(want) {
+				if got := signatures(c.pkg); fmt.Sprint(got) != fmt.Sprint(want) {
 					t.Fatalf("round %d: signatures %v, want %v", k, got, want)
+				}
+				if err := alphaEquivalent(base0, c); err != nil {
+					t.Fatalf("round %d (%v): %v\n%s", k, p.API.Parameters, err, files["functions.go"])
 				}
 			}
 		})
+	}
+}
+
+// The alpha-equivalence check catches a parameter that captures a use of
+// another object of the same type, which type-checks and shadows no local.
+func TestAlphaEquivalenceDetectsCapture(t *testing.T) {
+	pkg := func(body string) *checked {
+		c, err := checkPackage(map[string][]byte{"functions.go": []byte("package extracted\n\nvar on = true\n\n" + body)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	unnamed := pkg("func F(v1 bool, v2 bool) bool {\n\treturn v1 && true && on\n}\n")
+	for body, ok := range map[string]bool{
+		"func F(a bool, b bool) bool {\n\treturn a && true && on\n}\n":       true,
+		"func F(true bool, b bool) bool {\n\treturn true && true && on\n}\n": false, // a use of true is captured
+		"func F(a bool, on bool) bool {\n\treturn a && true && on\n}\n":      false, // a use of on is captured
+		"func F(a bool, b bool) bool {\n\treturn b && true && on\n}\n":       false, // parameter 1 instead of 0
+	} {
+		if err := alphaEquivalent(unnamed, pkg(body)); (err == nil) != ok {
+			t.Errorf("%s: %v", body, err)
+		}
 	}
 }
