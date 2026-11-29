@@ -807,20 +807,32 @@ func TestRevalidateRunsOncePerBoundSources(t *testing.T) {
 		runs = append(runs, opts.SourceDir)
 		return fresh(t, report), nil
 	})
-	if err := revalidate(accepted[0], map[string]*pipeline.Contract{clamp: contract, clampNative: contract}, defaultBudget()); err != nil || len(runs) != 1 {
+	if err := revalidate(accepted[0], []*pipeline.Contract{contract, contract}, defaultBudget()); err != nil || len(runs) != 1 {
 		t.Errorf("shared sources: %v %v", runs, err)
 	}
 	elsewhere := *contract
 	elsewhere.SourceDir = filepath.Join(contract.SourceDir, "elsewhere")
 	runs = nil
-	if err := revalidate(accepted[0], map[string]*pipeline.Contract{clamp: contract, clampNative: &elsewhere}, defaultBudget()); err != nil ||
+	if err := revalidate(accepted[0], []*pipeline.Contract{contract, &elsewhere}, defaultBudget()); err != nil ||
 		!slices.Equal(runs, []string{contract.SourceDir, elsewhere.SourceDir}) {
 		t.Errorf("two source directories: %v %v", runs, err)
 	}
 	runs = nil
-	if err := revalidate(accepted[0], map[string]*pipeline.Contract{clamp: contract}, defaultBudget()); err == nil ||
+	if err := revalidate(accepted[0], []*pipeline.Contract{contract}, defaultBudget()); err == nil ||
 		!strings.Contains(err.Error(), "the contract binds no sources to "+clampNative) {
 		t.Errorf("a manifest without its contract entry: %v %v", runs, err)
+	}
+	// One manifest bound twice, under two contract entries, is validated
+	// from the sources of both: the entries are told apart by position, not
+	// by the manifest's path.
+	twice, err := required([]string{clamp, clamp}, []string{report})
+	if err != nil || len(twice) != 1 || len(twice[0].irs) != 2 {
+		t.Fatal(twice, err)
+	}
+	runs = nil
+	if err := revalidate(twice[0], []*pipeline.Contract{contract, &elsewhere}, defaultBudget()); err != nil ||
+		!slices.Equal(runs, []string{contract.SourceDir, elsewhere.SourceDir}) {
+		t.Errorf("one manifest under two contract entries: %v %v", runs, err)
 	}
 }
 

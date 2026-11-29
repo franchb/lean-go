@@ -44,6 +44,9 @@ const (
 
 // boundIR is the IR recorded in a manifest.
 type boundIR struct {
+	// position is the manifest's place among the bound manifests; the
+	// contract entries that bind them are kept in the same order.
+	position int
 	manifest string
 	// file is the IR as an IR file; digest is its SHA-256.
 	file                    []byte
@@ -317,6 +320,7 @@ func requireValidation(manifests, reports []string, budget pipeline.ValidationBu
 		if err != nil {
 			return nil, err
 		}
+		ir.position = i
 		irs[i] = ir
 	}
 	covered := map[string]bool{}
@@ -339,15 +343,16 @@ func requireValidation(manifests, reports []string, budget pipeline.ValidationBu
 
 // revalidate runs the validation again for an accepted report, from the
 // sources of every contract entry bound to its IR, and requires each result
-// to be the report, byte for byte. The budget is the caller's, never the
-// report's.
-func revalidate(report *acceptedReport, contracts map[string]*pipeline.Contract, budget pipeline.ValidationBudget) error {
+// to be the report, byte for byte. contracts holds the entry of each bound
+// manifest, in the order of the manifests. The budget is the caller's, never
+// the report's.
+func revalidate(report *acceptedReport, contracts []*pipeline.Contract, budget pipeline.ValidationBudget) error {
 	done := map[string]bool{}
 	for _, ir := range report.irs {
-		contract := contracts[ir.manifest]
-		if contract == nil {
+		if ir.position >= len(contracts) || contracts[ir.position] == nil {
 			return fmt.Errorf("%s: the contract binds no sources to %s", report.path, ir.manifest)
 		}
+		contract := contracts[ir.position]
 		// Manifests of one program usually share their contract entry too.
 		key := strings.Join(append([]string{contract.SourceDir, contract.Module}, contract.Roots...), "\x00")
 		if done[key] {

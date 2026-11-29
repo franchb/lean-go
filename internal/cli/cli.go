@@ -257,30 +257,41 @@ func proofBudget(p *parsed) (pipeline.ValidationBudget, error) {
 	return budget, nil
 }
 
-// boundContracts maps each bound manifest, by the path given on the command
-// line, to the contract entry that names its sources, module and roots.
-func boundContracts(p *parsed) (map[string]*pipeline.Contract, error) {
-	out := map[string]*pipeline.Contract{}
+// boundManifests lists the manifests the command binds, and boundContracts
+// the contract entry that names the sources, module and roots of each, in
+// the same order.
+func boundManifests(p *parsed) []string {
+	if !p.has("component-manifest") {
+		return []string{p.one("manifest")}
+	}
+	var manifests []string
+	for _, component := range p.pairs("component-manifest") {
+		manifests = append(manifests, component[1])
+	}
+	return manifests
+}
+
+func boundContracts(p *parsed) ([]*pipeline.Contract, error) {
 	if !p.has("component-manifest") {
 		contract, err := pipeline.LoadContract(p.one("contract"))
 		if err != nil {
 			return nil, err
 		}
-		out[p.one("manifest")] = contract
-		return out, nil
+		return []*pipeline.Contract{contract}, nil
 	}
 	composition, err := pipeline.LoadComposition(p.one("contract"))
 	if err != nil {
 		return nil, err
 	}
+	var contracts []*pipeline.Contract
 	for _, component := range p.pairs("component-manifest") {
 		contract, ok := composition.Components[component[0]]
 		if !ok {
 			return nil, fmt.Errorf("the composition contract has no component %s", component[0])
 		}
-		out[component[1]] = contract
+		contracts = append(contracts, contract)
 	}
-	return out, nil
+	return contracts, nil
 }
 
 const proofSummary = "Check source-proof contracts freshly and bind evidence to generated Go."
@@ -323,15 +334,8 @@ func checkProofs(args []string, stdout, stderr io.Writer) int {
 	// program in each manifest, is confirmed by the proof check that follows.
 	var accepted []*acceptedReport
 	if p.has("require-validation") {
-		manifests := []string{p.one("manifest")}
-		if p.has("component-manifest") {
-			manifests = nil
-			for _, component := range p.pairs("component-manifest") {
-				manifests = append(manifests, component[1])
-			}
-		}
-		if accepted, err = requireValidation(manifests, p.all("require-validation"), budget); err == nil && p.has("revalidate") {
-			var contracts map[string]*pipeline.Contract
+		if accepted, err = requireValidation(boundManifests(p), p.all("require-validation"), budget); err == nil && p.has("revalidate") {
+			var contracts []*pipeline.Contract
 			if contracts, err = boundContracts(p); err == nil {
 				for _, report := range accepted {
 					if err = revalidate(report, contracts, budget); err != nil {
