@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -160,13 +161,63 @@ func TestNameCollisions(t *testing.T) {
 	}
 }
 
+// Every name of a generated package derived from a Lean name applies the
+// initialism rule: the type, its fields, the root and its internal recursive
+// function, and the helpers.
+func TestInitialismsInGeneratedNames(t *testing.T) {
+	p := renamed(t, paramProgram(t, 2, true, []string{"userId", "id"}), map[string]string{
+		"Ex.Point": "Ex.HttpReply", "Ex.Point.mk": "Ex.HttpReply.mk", "x": "id", "y": "ttlSeconds",
+		"Ex.helper": "Ex.idOf", "Ex.helper_": "Ex.parseUrl", "Ex.root": "Ex.userId",
+	})
+	files, err := Generate(p, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var api API
+	manifestAPI(t, files, &api)
+	if got := api.Types["Ex.HttpReply"]; got.Go != "HTTPReply" || !slices.Equal(got.Fields, []string{"ID", "TTLSeconds"}) {
+		t.Fatalf("type %+v", got)
+	}
+	if got := api.Functions["Ex.userId"]; got.Go != "UserID" || !slices.Equal(got.Params, []string{"userID_", "id"}) {
+		t.Fatalf("root %+v", got)
+	}
+	functions := string(files["functions.go"])
+	for _, want := range []string{
+		"func UserID(userID_ uint64, id uint64) (HTTPReply, error) {",
+		"func userID(d int, userID_ uint64, id uint64) (HTTPReply, error) {",
+		"func idOf(v1 uint64) uint64 {",
+		"func parseURL(v1 uint64) uint64 {",
+	} {
+		if !strings.Contains(functions, want) {
+			t.Errorf("functions.go lacks %q:\n%s", want, functions)
+		}
+	}
+	if types := string(files["types.go"]); !strings.Contains(types, "type HTTPReply struct {") ||
+		!regexp.MustCompile(`\n\tID +uint64\n\tTTLSeconds +uint64\n`).MatchString(types) {
+		t.Errorf("types.go:\n%s", types)
+	}
+	typeCheck(t, files)
+}
+
 func TestExportedNames(t *testing.T) {
 	for lean, want := range map[string]string{
 		"Adler32.update": "Update", "List UInt8": "List_UInt8", "Foo.«weird name»": "X_weird_name_",
 		"A.αβ": "Αβ", "A.中文": "X中文", "A._x": "X_x", "A.": "X", "A.type": "Type",
+		// Initialisms are written in upper case; nothing else changes.
+		"Dns.Header.id": "ID", "A.userId": "UserID", "A.parseUrl": "ParseURL", "A.HttpReply": "HTTPReply",
+		"A.ttlSeconds": "TTLSeconds", "A.utf8Len": "UTF8Len", "A.idx": "Idx", "A.qdcount": "Qdcount", "A.b10": "B10",
+		"A._id": "X_ID", "A.«my id»": "X_my_ID_",
 	} {
 		if got := ExportedName(lean); got != want {
 			t.Errorf("ExportedName(%q) = %q, want %q", lean, got, want)
+		}
+	}
+	for exported, want := range map[string]string{
+		"Update": "update", "IDOf": "idOf", "ID": "id", "UTF8Len": "utf8Len", "HTTPReply": "httpReply", "ParseURL": "parseURL",
+		"Idx": "idx", "Αβ": "αβ", "X中文": "x中文", "X_x": "x_x",
+	} {
+		if got := lowerFirst(exported); got != want {
+			t.Errorf("lowerFirst(%q) = %q, want %q", exported, got, want)
 		}
 	}
 	a := newInternalAllocator()
