@@ -147,7 +147,7 @@ func assertSourceProvenance(t *testing.T, program map[string]any, required ...st
 	if !subset(required, records) || !subset(keysOf(functionsOf(program)), records) {
 		t.Fatalf("provenance %v lacks %v or functions", records, required)
 	}
-	if program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" {
+	if program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" {
 		t.Fatal("identity")
 	}
 	assertTypedBoundaries(t, program)
@@ -461,10 +461,10 @@ structure Envelope where
   mode : Mode
 def run (x : Envelope) : Envelope := x
 `, false)
-	if program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" {
+	if program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" {
 		t.Fatal("identity")
 	}
-	jsonEqual(t, program["api"], `{"records":{"Records.Base":["first","second"],"Records.Nested":["base"],"Records.Child":["toBase","nested","enabled"],"Records.Envelope":["child","mode"]}}`)
+	jsonEqual(t, program["api"], `{"parameters":{"Records.run":["x"]},"records":{"Records.Base":["first","second"],"Records.Nested":["base"],"Records.Child":["toBase","nested","enabled"],"Records.Envelope":["child","mode"]}}`)
 	types := typesOf(program)
 	jsonEqual(t, types["Records.Child"]["constructors"], `[{"name":"Records.Child.mk","tag":0,"fields":["Records.Base","Records.Nested","Bool"]}]`)
 	jsonEqual(t, types["Records.Base"]["constructors"], `[{"name":"Records.Base.mk","tag":0,"fields":["UInt32","UInt32"]}]`)
@@ -486,7 +486,7 @@ func TestNumericBooleanRecursiveSumKeepsOriginalAdmission(t *testing.T) {
   | .leaf value flag => .leaf (value + 1) (!flag)
   | .branch left right => .branch (run left) (run right)
 `, true)
-	jsonEqual(t, program["api"], `{"records":{}}`)
+	jsonEqual(t, program["api"], `{"parameters":{"Records.run":["x"]},"records":{}}`)
 	types := typesOf(program)
 	if !slices.Equal(setOf(keysOf(types)), []string{"Bool", "Records.Tree"}) {
 		t.Fatal(keysOf(types))
@@ -501,7 +501,7 @@ func TestNumericBooleanRecursiveSumKeepsOriginalAdmission(t *testing.T) {
 func TestSingleConstructorInductiveIsNotRecordMetadata(t *testing.T) {
 	requireModules(t)
 	program := recordsExport(newLeanFixture(t), "inductive Box where\n  | mk (value : UInt32)\ndef run (x : Box) : Box := x\n", false)
-	jsonEqual(t, program["api"], `{"records":{}}`)
+	jsonEqual(t, program["api"], `{"parameters":{"Records.run":["x"]},"records":{}}`)
 	jsonEqual(t, program["types"], `[{"name":"Records.Box","constructors":[{"name":"Records.Box.mk","tag":0,"fields":["UInt32"]}]}]`)
 }
 
@@ -878,7 +878,7 @@ func TestUnionClosureImportsAndRequestOrderAreDeterministic(t *testing.T) {
 	if string(f.exported) != original {
 		t.Fatal("request order changed the IR")
 	}
-	if mustJSON(program["roots"]) != mustJSON(setOf(roots)) || program["schema"] != "lean-go-ir/v24" {
+	if mustJSON(program["roots"]) != mustJSON(setOf(roots)) || program["schema"] != "lean-go-ir/v25" {
 		t.Fatal("roots or schema")
 	}
 	if _, ok := program["root"]; ok {
@@ -913,7 +913,7 @@ func TestOneRootUsesTheSameRootsArray(t *testing.T) {
 	f := newLeanFixture(t)
 	sharedSources(f)
 	program := f.export("Example", "Shared.read")
-	if mustJSON(program["roots"]) != `["Shared.read"]` || program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" {
+	if mustJSON(program["roots"]) != `["Shared.read"]` || program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" {
 		t.Fatal(program["roots"])
 	}
 	if _, ok := program["root"]; ok {
@@ -940,4 +940,26 @@ end Example
 			t.Fatal(c.roots, err)
 		}
 	}
+}
+
+// api.parameters lists the source binder names of exactly the roots: plain
+// names as written, "" for the hygienic binders of an arrow type, the primed
+// name and the keyword name as they are (the Go emitter decides), nothing for
+// a constant, and the two binders of a byte fold.
+func TestRootParameterNames(t *testing.T) {
+	requireModules(t)
+	f := newLeanFixture(t)
+	f.write("Params.lean", nsSource("Params", `def clamp (value limit : UInt64) : UInt64 := if value < limit then value else limit
+def arrow : UInt32 → UInt32 → UInt32 := fun a b => a + b
+def primed (x' : UInt8) : UInt8 := x' + 1
+def keyword («type» : UInt16) (userId : UInt16) : UInt16 := «type» + userId
+def answer : UInt32 := 42
+def tick (s : UInt32) (b : UInt8) : UInt32 := s + b.toUInt32
+def checksum (state : UInt32) (bytes : List UInt8) : UInt32 := bytes.foldl tick state
+def helper (hidden : UInt32) : UInt32 := hidden + 1
+def outer (n : UInt32) : UInt32 := helper n
+`, false, ""))
+	program := f.export("Params", "Params.answer", "Params.arrow", "Params.checksum", "Params.clamp", "Params.keyword", "Params.outer", "Params.primed")
+	jsonEqual(t, obj(program["api"])["parameters"], `{"Params.answer":[],"Params.arrow":["",""],"Params.checksum":["state","bytes"],`+
+		`"Params.clamp":["value","limit"],"Params.keyword":["type","userId"],"Params.outer":["n"],"Params.primed":["x'"]}`)
 }

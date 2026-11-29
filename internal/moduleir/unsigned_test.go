@@ -39,6 +39,7 @@ func TestUnsignedMatrixSignaturesAndFeatures(t *testing.T) {
 			width, operation, _ := strings.Cut(name, ".")
 			p := scalarProgram(&Value{Kind: "primitive", Name: name, Args: []int{1, 2}[:len(primitive.Params)]}, primitive.Result, width)
 			p.Functions[0].Params = p.Functions[0].Params[:len(primitive.Params)]
+			declare(p)
 			features, err := UsedFeatures(p)
 			if err != nil {
 				t.Fatal(err)

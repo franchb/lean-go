@@ -13,10 +13,33 @@ import (
 
 // declare sets the exact feature list a valid program uses, as the producer does.
 func declare(p *moduleir.Program) *moduleir.Program {
+	declareParameters(p)
 	if features, err := moduleir.UsedFeatures(p); err == nil {
 		p.Features = features
 	}
 	return p
+}
+
+// declareParameters gives every root an api.parameters entry, as the
+// producer does: names already given with the right arity are kept, the
+// others become "" (no source name).
+func declareParameters(p *moduleir.Program) {
+	if p.API == nil {
+		return
+	}
+	parameters := map[string][]string{}
+	for _, root := range p.Roots {
+		for _, f := range p.Functions {
+			if f.Name == root {
+				names := p.API.Parameters[root]
+				if names == nil || len(names) != len(f.Params) {
+					names = make([]string, len(f.Params))
+				}
+				parameters[root] = names
+			}
+		}
+	}
+	p.API.Parameters = parameters
 }
 
 // generate emits a test program with its used features declared.

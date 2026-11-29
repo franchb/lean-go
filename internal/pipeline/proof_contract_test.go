@@ -80,7 +80,7 @@ func (f *contractFixture) writeManifest() {
 	for _, name := range generatedGo {
 		files[name] = Digest([]byte(readText(f.t, filepath.Join(filepath.Dir(f.manifestPath), name))))
 	}
-	f.manifest = map[string]any{"schema": "lean-go-manifest/v24", "generated_files": files, "program": map[string]any{
+	f.manifest = map[string]any{"schema": "lean-go-manifest/v25", "generated_files": files, "program": map[string]any{
 		"schema": Schema, "profile": Profile, "stage": Stage, "module": contract.Module, "roots": contract.Roots, "features": []any{},
 		"lean_version": f.compiler.Version, "lean_commit": f.compiler.Commit, "inputs": inputs}}
 	f.saveManifest()
@@ -370,8 +370,8 @@ func TestOnlyCurrentManifestIRAndProfileAreAccepted(t *testing.T) {
 		if err != nil || string(raw) != readText(t, f.manifestPath) {
 			t.Fatal(err)
 		}
-		for version := 1; version < 26; version++ {
-			if version == 24 {
+		for version := 1; version < 27; version++ {
+			if version == 25 {
 				continue
 			}
 			stale := fmt.Sprintf("lean-go-manifest/v%d", version)
@@ -414,7 +414,7 @@ func TestSingleAndMultiRootManifestProfiles(t *testing.T) {
 		key   string
 		value any
 	}{{"roots", []any{"Example.identity"}}, {"root", "Example.identity"}, {"lean_commit", "other"}, {"lean_version", "4.0.0"},
-		{"profile", "pure-module/v23"}, {"schema", "lean-go-ir/v25"}, {"module", "Other"}} {
+		{"profile", "pure-module/v23"}, {"schema", "lean-go-ir/v26"}, {"module", "Other"}} {
 		f.withManifest(func(m map[string]any) { obj(m["program"])[change.key] = change.value }, func() {
 			_, err := f.verifyManifest()
 			f.mustFail(change.key, err)

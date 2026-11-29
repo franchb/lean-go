@@ -14,10 +14,33 @@ import (
 
 // declare sets the exact feature list a valid program uses, as the producer does.
 func declare(p *moduleir.Program) *moduleir.Program {
+	declareParameters(p)
 	if features, err := moduleir.UsedFeatures(p); err == nil {
 		p.Features = features
 	}
 	return p
+}
+
+// declareParameters gives every root an api.parameters entry, as the
+// producer does: names already given with the right arity are kept, the
+// others become "" (no source name).
+func declareParameters(p *moduleir.Program) {
+	if p.API == nil {
+		return
+	}
+	parameters := map[string][]string{}
+	for _, root := range p.Roots {
+		for _, f := range p.Functions {
+			if f.Name == root {
+				names := p.API.Parameters[root]
+				if names == nil || len(names) != len(f.Params) {
+					names = make([]string, len(f.Params))
+				}
+				parameters[root] = names
+			}
+		}
+	}
+	p.API.Parameters = parameters
 }
 
 func TestCompileNumericSchema(t *testing.T) {
@@ -86,16 +109,16 @@ func TestCompileJoinSchema(t *testing.T) {
 func TestCompileSchemaDispatch(t *testing.T) {
 	for _, data := range [][]byte{
 		[]byte(`{"schema":"lean-go-ir/v99"}`),
-		[]byte(`{"schema":"lean-go-ir/v24","schema":"lean-go-ir/v1"}`),
-		[]byte(`{"schema":"lean-go-ir/v24"} {}`),
+		[]byte(`{"schema":"lean-go-ir/v25","schema":"lean-go-ir/v1"}`),
+		[]byte(`{"schema":"lean-go-ir/v25"} {}`),
 		bytes.Repeat([]byte(" "), (4<<20)+1),
 	} {
 		if _, err := compile(bytes.NewReader(data)); err == nil {
 			t.Fatal("invalid envelope accepted")
 		}
 	}
-	for n := 1; n < 26; n++ {
-		if n == 24 {
+	for n := 1; n < 27; n++ {
+		if n == 25 {
 			continue
 		}
 		schema := fmt.Sprintf("lean-go-ir/v%d", n)
