@@ -22,7 +22,7 @@ import (
 // 0.1.0-alpha.15 < 0.1.0-alpha.15.dev < 0.1.0-alpha.16. (After a release
 // without a prerelease part the same order needs the next patch version:
 // 1.0.0 < 1.0.1-0.dev < 1.0.1.)
-const Version = "0.1.0-alpha.17"
+const Version = "0.1.0-alpha.17.dev"
 
 const mainUsage = `usage: lean-go <command> [options]
 
