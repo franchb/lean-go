@@ -159,12 +159,51 @@ jobs:
         run: LEAN_GO_NATIVE_FUZZ="$FUZZTIME" go test -count=1 -timeout=0 -run '^TestDifferential$' -v ./internal/nativegen/
       - name: Wire-format adapters, native against metered (FuzzNativeMatchesMetered per format)
         if: success() || failure()
+        env:
+          LEAN_GO_FORMATS_HARNESS: ${{ runner.temp }}/formats-harness
         run: LEAN_GO_FORMATS_FUZZ="$FUZZTIME" go test -count=1 -timeout=0 -run '^TestNativeAdapterMatchesMeteredAdapter$' -v ./internal/wireformat/
-      - name: Preserve failing inputs
-        if: failure()
+      - name: Mark where failing inputs would be written
+        # A pull request that changes this file has no failing input to show
+        # that the uploads below find one. This writes a marker into the
+        # corpus directory of every fuzz target of both kept harnesses; the
+        # uploads then fail unless they match.
+        id: markers
+        if: github.event_name == 'pull_request'
+        env:
+          NATIVE: ${{ runner.temp }}/native-harness
+          FORMATS: ${{ runner.temp }}/formats-harness
+        run: |
+          mark() {
+            local count=0 file target
+            while IFS= read -r file; do
+              for target in $(sed -n 's/^func \(Fuzz[A-Za-z0-9_]*\)(.*/\1/p' "$file"); do
+                mkdir -p "$(dirname "$file")/testdata/fuzz/$target"
+                echo 'upload check, not a failing input' > "$(dirname "$file")/testdata/fuzz/$target/upload-check"
+                count=$((count + 1))
+              done
+            done < <(grep -rl --include='*_test.go' '^func Fuzz' "$1")
+            echo "$count"
+          }
+          native=$(mark "$NATIVE")
+          formats=$(mark "$FORMATS")
+          wanted=$(git ls-files 'examples/formats/*/spec.json' | wc -l)
+          echo "markers: $native in the native harness, $formats in the wire-format harnesses ($wanted formats)"
+          test "$native" -ge 2
+          test "$formats" -eq "$wanted"
+          echo planted=true >> "$GITHUB_OUTPUT"
+      - name: Preserve failing inputs of the native harness
+        if: failure() || steps.markers.outputs.planted == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: fuzz-failures-generated
-          retention-days: 30
-          if-no-files-found: ignore
+          name: ${{ steps.markers.outputs.planted == 'true' && 'fuzz-upload-check' || 'fuzz-failures' }}-native-harness
+          retention-days: ${{ steps.markers.outputs.planted == 'true' && 1 || 30 }}
+          if-no-files-found: ${{ steps.markers.outputs.planted == 'true' && 'error' || 'ignore' }}
           path: ${{ runner.temp }}/native-harness/**/testdata/fuzz/**
+      - name: Preserve failing inputs of the wire-format harnesses
+        if: failure() || steps.markers.outputs.planted == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.markers.outputs.planted == 'true' && 'fuzz-upload-check' || 'fuzz-failures' }}-wire-formats
+          retention-days: ${{ steps.markers.outputs.planted == 'true' && 1 || 30 }}
+          if-no-files-found: ${{ steps.markers.outputs.planted == 'true' && 'error' || 'ignore' }}
+          path: ${{ runner.temp }}/formats-harness/**/testdata/fuzz/**

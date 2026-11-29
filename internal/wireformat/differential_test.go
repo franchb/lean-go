@@ -31,7 +31,10 @@ import (
 // LEAN_GO_FORMATS_FUZZ=30s also fuzzes the comparison, and
 // LEAN_GO_FORMATS_BENCH=1 runs the benchmarks of every example (native-backed,
 // default metered, metered state machine and a hand-written encoding/binary
-// codec), printing their output.
+// codec), printing their output. LEAN_GO_FORMATS_HARNESS=DIR builds the
+// modules in DIR/<example> and leaves them there: go test writes an input
+// that fails the fuzz target into the module, and a temporary directory
+// would take it away with the test.
 
 const differentialTest = `package differential
 
@@ -573,13 +576,63 @@ func differentialModule(t *testing.T, name, dir string) {
 	writeTree(t, dir, files)
 }
 
+// harnessDir is the directory one example's module is built in: a temporary
+// one, or DIR/<name> under LEAN_GO_FORMATS_HARNESS=DIR, emptied first and
+// kept afterwards.
+func harnessDir(t *testing.T, name string) string {
+	t.Helper()
+	keep := os.Getenv("LEAN_GO_FORMATS_HARNESS")
+	if keep == "" {
+		return filepath.Join(t.TempDir(), name)
+	}
+	keep, err := filepath.Abs(keep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(keep, name)
+	if err := os.RemoveAll(dir); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+// fuzzCorpus is where go test writes a failing input of the module's fuzz
+// target, relative to the module. The "Fuzz" workflow uploads what it finds
+// under <module>/**/testdata/fuzz/.
+const fuzzCorpus = "differential/testdata/fuzz/FuzzNativeMatchesMetered"
+
+func TestHarnessIsKeptWhereAsked(t *testing.T) {
+	temporary := harnessDir(t, "dns")
+	keep := t.TempDir()
+	t.Setenv("LEAN_GO_FORMATS_HARNESS", keep)
+	dir := harnessDir(t, "dns")
+	if dir != filepath.Join(keep, "dns") || temporary == dir || filepath.Base(temporary) != "dns" {
+		t.Fatalf("%s, %s", temporary, dir)
+	}
+	// The module is built there, with the fuzz target whose corpus directory
+	// the workflow uploads, and an earlier build is not mixed into it.
+	stale := filepath.Join(dir, filepath.FromSlash(fuzzCorpus), "stale")
+	writeTree(t, dir, map[string][]byte{fuzzCorpus + "/stale": []byte("an input of an earlier run")})
+	if dir = harnessDir(t, "dns"); dir != filepath.Join(keep, "dns") {
+		t.Fatal(dir)
+	}
+	if _, err := os.Stat(stale); !os.IsNotExist(err) {
+		t.Fatalf("%s survived: %v", stale, err)
+	}
+	differentialModule(t, "dns", dir)
+	test, err := os.ReadFile(filepath.Join(dir, "differential", "differential_test.go"))
+	if err != nil || !bytes.Contains(test, []byte("\nfunc "+filepath.Base(fuzzCorpus)+"(f *testing.F) {")) {
+		t.Fatalf("the kept module lacks the fuzz target: %v", err)
+	}
+}
+
 func TestNativeAdapterMatchesMeteredAdapter(t *testing.T) {
 	if testing.Short() {
 		t.Skip("builds three nested modules")
 	}
 	for _, name := range exampleNames(t) {
 		t.Run(name, func(t *testing.T) {
-			dir := filepath.Join(t.TempDir(), name)
+			dir := harnessDir(t, name)
 			differentialModule(t, name, dir)
 			runGo(t, dir, "vet", "./...")
 			runGo(t, dir, "test", "-count=1", "./...")
