@@ -117,8 +117,9 @@ connects a Lean function to Go through three links of different assurance:
    same sources, byte for byte, and the evidence records the digest of every
    generated file. Changing the source, the proofs or a generated file makes
    the evidence fail. The theorems are about the Lean function; whether they
-   say what you need is for a reviewer to decide. Published tags have a
-   weaker proof check than the one described here ([status](#status)).
+   say what you need is for a reviewer to decide. Tags up to
+   `v0.1.0-alpha.15` have a weaker proof check than the one described here
+   ([status](#status)).
 2. **Translation validation (proved, kernel-checked, partial correctness).**
    Generation first produces an intermediate program (the *IR*, a JSON file
    such as `clamp.ir.json`). With `--validate report` or `--validate require`,
@@ -277,12 +278,14 @@ To generate, you also need Lean 4.36.0 at commit
 `PATH` (see [installing Lean](https://lean-lang.org/install/);
 `producer/lean-toolchain` names the toolchain for
 [elan](https://github.com/leanprover/elan)). The Lean side of the tool is
-embedded in the binary. From a checkout:
+embedded in the binary, so the command installs like any Go program:
 
 ```sh
-go install ./cmd/lean-go
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.16
 lean-go doctor
 ```
+
+In a checkout, `go install ./cmd/lean-go` installs the tree you are in.
 
 `lean-go doctor` checks the build's Go release, the exact Lean and Lake
 versions, and the producer cache. The compiled producer is cached; with a
@@ -298,10 +301,10 @@ Contributors need nothing else: the tests and the developer harnesses
 This is an alpha. The IR and manifest schemas, the generated Go API, the
 supported Lean subset and the command-line options may change between
 prereleases, and IR and manifests from earlier versions are rejected; pin a
-commit and regenerate the package, IR and proof evidence together. Release
-history is in [CHANGELOG.md](CHANGELOG.md).
+tag or a commit and regenerate the package, IR and proof evidence together.
+Release history is in [CHANGELOG.md](CHANGELOG.md).
 
-**`check-proofs` in the published tags can be bypassed.** In
+**`check-proofs` in tags up to `v0.1.0-alpha.15` can be bypassed.** In
 `v0.1.0-alpha.3` through `v0.1.0-alpha.15`, `check-proofs` takes each theorem
 from the environment that the proof files built and compares its type with
 the expected statement. It never sends the proof to the Lean kernel. A proof
@@ -313,11 +316,12 @@ or reviewed stands; evidence for anyone else's proofs from those tags does
 not. The same tags also bind evidence to a generated package by the file
 digests in its manifest and never regenerate the package, so a hand-edited Go
 file passes once the manifest is re-hashed: their evidence does not show that
-the Go files are the generator's output. The check on `main` replays every
-declaration through the kernel in a separate process, and exports and emits
-the package again to compare it byte for byte
-([what it guarantees](docs/proof-contracts.md#evidence-and-assurance)). No
-tag contains it yet: pin a commit of `main`.
+the Go files are the generator's output. From `v0.1.0-alpha.16` on, the check
+replays every declaration through the kernel in a separate process, and
+exports and emits the package again to compare it byte for byte
+([what it guarantees](docs/proof-contracts.md#evidence-and-assurance)). Use
+`v0.1.0-alpha.16` or later; evidence written by an earlier tag has to be
+produced again with it.
 
 Next: [getting started](docs/getting-started.md) (extract your own module),
 the [CLI guide](docs/cli.md), [native mode](docs/native-mode.md),

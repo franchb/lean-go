@@ -6,9 +6,13 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
-## Unreleased
+## v0.1.0-alpha.16 (2026-11-29)
 
-Changes on the development branch since `v0.1.0-alpha.15`.
+One Go command replaces the Python tool, native Go becomes the default
+output, `--validate` has the Lean kernel check the extracted IR against the
+Lean function, wire formats are generated from a JSON spec, and two holes in
+`check-proofs` that every earlier tag has are closed.
+[Notes](docs/releases/v0.1.0-alpha.16.md)
 
 **What is guaranteed**
 
@@ -153,17 +157,19 @@ Changes on the development branch since `v0.1.0-alpha.15`.
   binary and its compiled form is kept in a content-addressed cache. See
   [docs/cli.md](docs/cli.md).
 - `lean-go version` and the walkthrough receipt give the version in SemVer
-  form, the Go module tag without its `v`: `0.1.0-alpha.15.dev` on the
-  development branch, where earlier trees printed the PEP 440 spelling
-  `0.1.0a15`. A development version (the latest release with `.dev` appended)
-  sorts between that release and the next, has no release tag, and is refused
-  by the tag check of `lean-go-dev installed-cli --expect-tag`.
+  form, the Go module tag without its `v`: `0.1.0-alpha.16` for this
+  release, where earlier releases printed the PEP 440 spelling (`0.1.0a15`).
+  Between releases a tree carries a development version, the latest release
+  with `.dev` appended, which sorts between that release and the next, has no
+  release tag, and is refused by the tag check of
+  `lean-go-dev installed-cli --expect-tag`.
 - The repository no longer contains Python. The `lean-go-tools` wheel and its
   `lean-go` command, `scripts/` (the wrappers, verifiers and test suites),
   `pyproject.toml` and `uv.lock` are removed, and CI no longer installs uv or
-  Python. Install the command with `go install ./cmd/lean-go` from a checkout,
-  or, from the first tag that contains it,
-  `go install github.com/franchb/lean-go/cmd/lean-go@<tag>`. The tests are Go
+  Python. Install the command with
+  `go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.16`, the
+  first tag that contains it, or with `go install ./cmd/lean-go` from a
+  checkout. The tests are Go
   tests; the demo verifiers, the installed-CLI smoke and the release
   walkthrough are `go run ./cmd/lean-go-dev installed-cli` and
   `release-candidate`. The installed-CLI check installs the command from a
