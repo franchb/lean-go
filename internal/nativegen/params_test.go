@@ -478,6 +478,10 @@ func alphaEquivalent(unnamed, named *checked) error {
 				r.key = "universe " + obj.Name()
 			case obj.Parent() == c.pkg.Scope():
 				r.key = "package " + obj.Name()
+			case obj.Pkg() != c.pkg:
+				// An imported object (errors.New): its position belongs to
+				// the importer's file set, not to this package's.
+				r.key = fmt.Sprintf("%T %s.%s", obj, obj.Pkg().Path(), obj.Name())
 			default:
 				if at, ok := index[obj.Pos()]; ok {
 					r.key = fmt.Sprintf("%T at node %d", obj, at)
