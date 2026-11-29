@@ -317,37 +317,83 @@ func TestWrongClaimInventoryIsRejected(t *testing.T) {
 func TestReleaseTagNamesTheModuleVersion(t *testing.T) {
 	for version, want := range map[string]string{
 		"0.1.0-alpha.16": "v0.1.0-alpha.16", "0.1.0-rc.1": "v0.1.0-rc.1", "0.1.0": "v0.1.0", "1.20.3": "v1.20.3",
-		"1.0.0-x-y.7.z9": "v1.0.0-x-y.7.z9", "0.1.0-developer": "v0.1.0-developer",
+		"1.0.0-x-y.7.z9": "v1.0.0-x-y.7.z9", "0.1.0-developer": "v0.1.0-developer", "0.1.0-dev.1": "v0.1.0-dev.1",
+		"0.1.0-alpha.16-dev": "v0.1.0-alpha.16-dev",
 	} {
 		if tag, err := ReleaseTag(version); err != nil || tag != want {
 			t.Errorf("%s: %q %v", version, tag, err)
 		}
 	}
 	for _, bad := range []string{
-		"", "0.1.0a15", "v0.1.0", "0.1", "0.1.0.0", "01.0.0", "0.1.0-", "0.1.0-alpha..1", "0.1.0-alpha.01", "0.1.0-alpha_1",
+		"", "0.1.0a15", "v0.1.0", "0.1", "0.1.0.0", "0.1.0.dev", "01.0.0", "0.1.0-", "0.1.0-alpha..1", "0.1.0-alpha.01", "0.1.0-alpha_1",
 		"0.1.0+build", "0.1.0-alpha.16+build", " 0.1.0", "0.1.0\n",
 	} {
 		if tag, err := ReleaseTag(bad); err == nil || !strings.Contains(err.Error(), "not a SemVer version") {
 			t.Errorf("%q: %q %v", bad, tag, err)
 		}
 	}
-	for _, development := range []string{"0.1.0-alpha.16-dev", "0.1.0-dev", "1.0.0-rc.1.x-dev"} {
+	for _, development := range []string{"0.1.0-alpha.15.dev", "0.1.0-dev", "1.0.1-0.dev", "1.0.0-rc.1.x.dev"} {
 		if tag, err := ReleaseTag(development); err == nil || !strings.Contains(err.Error(), "development version") {
 			t.Errorf("%s: %q %v", development, tag, err)
 		}
 	}
 }
 
-// The version of this source tree is a release, or a release with -dev
-// appended; only a release has a tag.
-func TestSourceTreeVersionIsSemVer(t *testing.T) {
-	release, development := strings.CutSuffix(cli.Version, developmentSuffix)
-	tag, err := ReleaseTag(release)
-	if err != nil || tag != "v"+release {
-		t.Fatalf("%s: %q %v", cli.Version, tag, err)
+// A development version sorts after the release it follows and before the
+// next one: the order of SemVer 2.0.0, item 11, on the identifiers.
+func TestDevelopmentVersionSortsBetweenReleases(t *testing.T) {
+	// precedes compares two prerelease versions of the same core version.
+	precedes := func(a, b string) bool {
+		_, pa, _ := strings.Cut(a, "-")
+		_, pb, _ := strings.Cut(b, "-")
+		as, bs := strings.Split(pa, "."), strings.Split(pb, ".")
+		for i := 0; i < len(as) && i < len(bs); i++ {
+			if as[i] == bs[i] {
+				continue
+			}
+			na, errA := strconv.Atoi(as[i])
+			nb, errB := strconv.Atoi(bs[i])
+			switch {
+			case errA == nil && errB == nil:
+				return na < nb
+			case errA == nil:
+				return true // a numeric identifier precedes an alphanumeric one
+			case errB == nil:
+				return false
+			}
+			return as[i] < bs[i]
+		}
+		return len(as) < len(bs)
 	}
-	if _, err := ReleaseTag(cli.Version); (err != nil) != development {
-		t.Fatalf("%s: development %v, release tag error %v", cli.Version, development, err)
+	for _, c := range [][3]string{
+		{"0.1.0-alpha.15", "0.1.0-alpha.15.dev", "0.1.0-alpha.16"},
+		{"0.1.0-alpha.9", "0.1.0-alpha.9.dev", "0.1.0-alpha.10"},
+		{"0.1.0-alpha.16", "0.1.0-alpha.16.dev", "0.1.0-beta.1"},
+	} {
+		if !precedes(c[0], c[1]) || !precedes(c[1], c[2]) || precedes(c[1], c[0]) || precedes(c[2], c[1]) {
+			t.Errorf("%v is not in ascending order", c)
+		}
+	}
+	// The form this replaced sorts after the release it was meant to precede.
+	if !precedes("0.1.0-alpha.16", "0.1.0-alpha.16-dev") {
+		t.Error("a numeric identifier must precede an alphanumeric one")
+	}
+}
+
+// The version of this source tree is a release or a development version; only
+// a release has a tag, and a development version extends a valid version.
+func TestSourceTreeVersionIsSemVer(t *testing.T) {
+	if !semver.MatchString(cli.Version) {
+		t.Fatalf("%s is not a SemVer version", cli.Version)
+	}
+	tag, err := ReleaseTag(cli.Version)
+	if developmentVersion(cli.Version) {
+		base := cli.Version[:len(cli.Version)-len(".dev")]
+		if err == nil || !semver.MatchString(base) {
+			t.Fatalf("%s: tag %q, error %v, base %s", cli.Version, tag, err, base)
+		}
+	} else if err != nil || tag != "v"+cli.Version {
+		t.Fatalf("%s: %q %v", cli.Version, tag, err)
 	}
 }
 
@@ -371,7 +417,7 @@ func TestVersionLineIsCheckedAgainstTheSourceTreeAndTheTag(t *testing.T) {
 		"tag of another release":     {tagged, "0.1.0-alpha.16", "v0.1.0-alpha.15", "does not name lean-go 0.1.0-alpha.16"},
 		"built from a checkout":      {built, "0.1.0-alpha.16", "v0.1.0-alpha.16", "not module version v0.1.0-alpha.16"},
 		"no module version":          {run, "0.1.0-alpha.16", "v0.1.0-alpha.16", "not module version v0.1.0-alpha.16"},
-		"tagged development tree": {"lean-go 0.1.0-alpha.16-dev (v0.1.0-alpha.16) go1.27.4 pipeline " + digest, "0.1.0-alpha.16-dev",
+		"tagged development tree": {"lean-go 0.1.0-alpha.15.dev (v0.1.0-alpha.16) go1.27.4 pipeline " + digest, "0.1.0-alpha.15.dev",
 			"v0.1.0-alpha.16", "development version"},
 	} {
 		if err := checkVersionLine(c.line, c.version, digest, c.tag); err == nil || !strings.Contains(err.Error(), c.want) {

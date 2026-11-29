@@ -54,13 +54,21 @@ func CheckDemoNames(names []string) error {
 // SmokeVersion is the module version the local proxy serves.
 const SmokeVersion = "v0.0.0-smoke"
 
-// developmentSuffix ends the version of a source tree between releases.
-const developmentSuffix = "-dev"
-
 // semver matches a SemVer 2.0.0 version without build metadata, which a Go
 // module tag does not carry.
 var semver = regexp.MustCompile(`^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)` +
 	`(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?$`)
+
+// developmentVersion reports whether a SemVer version is that of a source
+// tree between releases: its last prerelease identifier is "dev".
+func developmentVersion(version string) bool {
+	_, prerelease, found := strings.Cut(version, "-")
+	if !found {
+		return false
+	}
+	identifiers := strings.Split(prerelease, ".")
+	return identifiers[len(identifiers)-1] == "dev"
+}
 
 // ReleaseTag is the Go module tag of a released lean-go version: "v" and the
 // version. A development version has no tag.
@@ -68,8 +76,8 @@ func ReleaseTag(version string) (string, error) {
 	if !semver.MatchString(version) {
 		return "", fmt.Errorf("version %q is not a SemVer version", version)
 	}
-	if strings.HasSuffix(version, developmentSuffix) {
-		return "", fmt.Errorf("version %q is a development version: a release tag names the version without %s", version, developmentSuffix)
+	if developmentVersion(version) {
+		return "", fmt.Errorf("version %q is a development version and has no release tag", version)
 	}
 	return "v" + version, nil
 }

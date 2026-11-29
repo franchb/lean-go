@@ -16,13 +16,13 @@ import (
 )
 
 // Version is the lean-go version of this source tree in SemVer 2.0.0 form: the
-// Go module tag without its "v". A released tree carries the release; between
-// releases it carries the next release with "-dev" appended.
-//
-// The suffix marks an unreleased build for people. It does not place the build
-// before the release: by SemVer precedence 0.1.0-alpha.16-dev sorts after
-// 0.1.0-alpha.16, so nothing may order versions by it.
-const Version = "0.1.0-alpha.16-dev"
+// Go module tag without its "v". A released tree carries the release. Between
+// releases it carries the latest release with the prerelease identifier "dev"
+// appended, which SemVer orders after that release and before the next:
+// 0.1.0-alpha.15 < 0.1.0-alpha.15.dev < 0.1.0-alpha.16. (After a release
+// without a prerelease part the same order needs the next patch version:
+// 1.0.0 < 1.0.1-0.dev < 1.0.1.)
+const Version = "0.1.0-alpha.15.dev"
 
 const mainUsage = `usage: lean-go <command> [options]
 
