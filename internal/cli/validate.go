@@ -115,8 +115,13 @@ func validateCommand(args []string, stdout, stderr io.Writer) int {
 		err = errors.New("--source-dir, --module, --root and --ir are required")
 	}
 	if err == nil {
-		// Never nil: the command's --validate choices do not include off.
 		validation, err = validationFromFlags(p, pipeline.ValidateReport)
+		// The command's --validate choices do not include off, so there is
+		// always a validation to run. Should the two ever drift apart, this
+		// is a usage error and not a nil dereference below.
+		if err == nil && validation == nil {
+			err = errors.New("--validate off does nothing here")
+		}
 	}
 	if err != nil {
 		return usageFailure(stderr, "validate", validateSummary, validateCommandOptions, err)
