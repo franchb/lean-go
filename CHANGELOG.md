@@ -6,9 +6,12 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
-## Unreleased
+## v0.1.0-alpha.17 (2026-11-29)
 
-Changes on the development branch since `v0.1.0-alpha.16`.
+Generated Go names things as Go code does: root parameters take their Lean
+binder names and exported names write initialisms in upper case. Native
+generation no longer hangs on a helper function named `v` or `n`.
+[Notes](docs/releases/v0.1.0-alpha.17.md)
 
 **Breaking**
 
