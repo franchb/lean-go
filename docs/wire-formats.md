@@ -73,7 +73,11 @@ Fields are listed in wire order and packed without gaps.
 
 Numbers are JSON integers or strings such as `"0xCAFEBABE"`. Names start
 with a lower-case letter and contain letters and digits; the Go field is the
-name with its first letter in upper case (`srcPort` becomes `SrcPort`).
+name with its first letter in upper case and initialisms in upper case, the
+rule of [native mode](native-mode.md#names) (`srcPort` becomes `SrcPort`,
+`id` becomes `ID`, `userId` becomes `UserID`). The same rule names the
+`Reason` constants (`ReasonIDMismatch`). Since names that differ only in case
+are rejected, no two fields get the same Go name.
 
 The spec is checked strictly. Unknown or duplicate keys, trailing data,
 duplicate names (also names that differ only in case), Lean or Go keywords,

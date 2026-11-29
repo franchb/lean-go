@@ -5,7 +5,7 @@ package extracted
 // Header is the Lean structure Header, built by Header.mk.
 // Every value, including the zero value, is a valid Lean value.
 type Header struct {
-	Id      uint16
+	ID      uint16
 	Qr      uint8
 	Opcode  uint8
 	Aa      uint8

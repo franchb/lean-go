@@ -25,12 +25,12 @@ func TestEveryPackageNamesItsMode(t *testing.T) {
 		}
 		switch spec.Mode {
 		case "metered":
-			if manifest.Schema != "lean-go-manifest/v24" || manifest.Mode != "" {
+			if manifest.Schema != "lean-go-manifest/v25" || manifest.Mode != "" {
 				t.Errorf("%s: metered entry has a %s manifest", spec.Package, manifest.Schema)
 			}
 		case "native":
 			native++
-			if manifest.Schema != "lean-go-native-manifest/v1" || manifest.Mode != "native" || spec.Contract == "" {
+			if manifest.Schema != "lean-go-native-manifest/v2" || manifest.Mode != "native" || spec.Contract == "" {
 				t.Errorf("%s: native entry has a %s manifest or no contract", spec.Package, manifest.Schema)
 			}
 		default:

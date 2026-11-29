@@ -22,11 +22,18 @@ func (a allocator) allocate(preferred string) string {
 	return name
 }
 
-// exportedName derives an exported Go identifier from the last component of a
+// ExportedName derives an exported Go identifier from the last component of a
 // Lean name. Source text is never inserted verbatim: characters that are not
 // letters, digits or underscores become underscores, and names whose first
-// letter has no upper case get an X prefix.
-func exportedName(lean string) string {
+// letter has no upper case get an X prefix. Initialisms are written in upper
+// case, so the Lean field id is the Go field ID and parseUrl is ParseURL.
+//
+// It is the one rule for every exported name of a native package. A generator
+// that names something after the same Lean name (the wire-format adapter)
+// calls it and gets the same identifier, unless the package had to add a
+// numeric suffix to keep two names apart; the manifest's go_api has the names
+// a package actually uses.
+func ExportedName(lean string) string {
 	lean = lean[strings.LastIndex(lean, ".")+1:]
 	var b strings.Builder
 	for _, r := range lean {
@@ -46,16 +53,25 @@ func exportedName(lean string) string {
 	if !unicode.IsUpper(first) {
 		name = "X" + name
 	}
+	name = withInitialisms(name, false)
 	if !token.IsIdentifier(name) || !token.IsExported(name) {
 		return "X"
 	}
 	return name
 }
 
-// lowerFirst turns an exported identifier into an unexported one.
+// lowerFirst turns an exported identifier into an unexported one. An
+// initialism that starts the name is written in lower case as a whole: IDOf
+// becomes idOf and UTF8Len utf8Len.
 func lowerFirst(name string) string {
-	first, width := utf8.DecodeRuneInString(name)
-	lower := string(unicode.ToLower(first)) + name[width:]
+	words := splitWords(name)
+	var lower string
+	if len(words) > 0 && isInitialism(words, 0) {
+		lower = strings.ToLower(words[0]) + strings.Join(words[1:], "")
+	} else {
+		first, width := utf8.DecodeRuneInString(name)
+		lower = string(unicode.ToLower(first)) + name[width:]
+	}
 	if token.IsExported(lower) || !token.IsIdentifier(lower) {
 		return "x" + name
 	}
@@ -83,6 +99,13 @@ func newInternalAllocator() allocator {
 
 func (a allocator) allocateInternal(preferred string) string {
 	if localPattern.MatchString(preferred) {
+		preferred = "fn" + preferred
+	}
+	// When preferred is taken and every suffixed form of it matches
+	// localPattern (preferred is v, n, j or f<digits>_), no suffix can
+	// succeed: use the fn prefix, whose suffixed forms never match. Whenever
+	// the search below ended without this, it still returns the same name.
+	if a[preferred] && localPattern.MatchString(preferred+"2") {
 		preferred = "fn" + preferred
 	}
 	name := preferred

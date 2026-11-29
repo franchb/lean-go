@@ -66,12 +66,13 @@ function a Go function:
 
 ```go
 // Increment is the Lean function Example.increment.
-func Increment(v1 Counter, v3 uint64) Counter {
-	return Counter{Value: v1.Value + v3}
+func Increment(counter Counter, amount uint64) Counter {
+	return Counter{Value: counter.Value + amount}
 }
 ```
 
-Parameters are numbered because the IR does not keep source parameter names.
+The parameters keep their Lean names; a name Go cannot use falls back to a
+numbered one such as `v1` (see [Names](native-mode.md#names)).
 Run `go mod init example.com/counter` and save this `main.go`:
 
 ```go

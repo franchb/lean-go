@@ -6,8 +6,8 @@ import "github.com/franchb/lean-go/internal/leanversion"
 // Schema and Profile are the only accepted module IR identities. Capabilities
 // are declared by Program.Features rather than by schema or profile versions.
 const (
-	Schema          = "lean-go-ir/v24"
-	ManifestSchema  = "lean-go-manifest/v24"
+	Schema          = "lean-go-ir/v25"
+	ManifestSchema  = "lean-go-manifest/v25"
 	Profile         = "pure-module/v22"
 	Stage           = "pure-mono"
 	LeanVersion     = leanversion.Version
@@ -88,8 +88,11 @@ type Provenance struct {
 }
 
 // APIMetadata supplies presentation names without changing runtime type shapes.
+// Parameters maps every root to its source parameter names in order; "" stands
+// for a parameter whose source name is unusable (anonymous or hygienic).
 type APIMetadata struct {
-	Records map[string][]string `json:"records"`
+	Parameters map[string][]string `json:"parameters"`
+	Records    map[string][]string `json:"records"`
 }
 
 type Program struct {

@@ -31,8 +31,8 @@ them.
 
 ```go
 h, n, err := dns.Parse(message)  // n == 12; the question section is not read
-// h.Id, h.Qr, h.Opcode, h.Aa, h.Tc, h.Rd, h.Ra, h.Rcode, h.Qdcount, ...
-out, err := dns.AppendSerialize(nil, dns.Header{Id: 0xabcd, Rd: 1, Qdcount: 1})
+// h.ID, h.Qr, h.Opcode, h.Aa, h.Tc, h.Rd, h.Ra, h.Rcode, h.Qdcount, ...
+out, err := dns.AppendSerialize(nil, dns.Header{ID: 0xabcd, Rd: 1, Qdcount: 1})
 // ab cd 01 00 00 01 00 00 00 00 00 00
 err = dns.Validate(dns.Header{Opcode: 16}) // ReasonOpcodeTooWide
 ```

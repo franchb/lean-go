@@ -106,6 +106,9 @@ func (v *validator) check(p *Program) error {
 	if err := v.validateClosure(RootNames(p)); err != nil {
 		return err
 	}
+	if err := v.validateParameters(p); err != nil {
+		return err
+	}
 	v.useFolds(p)
 	records := map[string]bool{}
 	for _, r := range p.Provenance {

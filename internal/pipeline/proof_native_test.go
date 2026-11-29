@@ -135,10 +135,10 @@ func TestNativeFileSetComesFromTheManifest(t *testing.T) {
 		restore()
 	}
 	// A native package is not accepted under the metered schema, nor the reverse.
-	restore = editManifest(t, manifest, func(m map[string]any) { m["schema"] = "lean-go-manifest/v24" })
+	restore = editManifest(t, manifest, func(m map[string]any) { m["schema"] = "lean-go-manifest/v25" })
 	fail("metered schema", "inventory")
 	restore()
-	for _, schema := range []any{"lean-go-native-manifest/v2", "lean-go-native-manifest/v0", nil, 1} {
+	for _, schema := range []any{"lean-go-native-manifest/v3", "lean-go-native-manifest/v1", "lean-go-native-manifest/v0", nil, 1} {
 		restore := editManifest(t, manifest, func(m map[string]any) { m["schema"] = schema })
 		fail("schema", "unsupported generated manifest schema")
 		restore()

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"go/format"
 	"strings"
+
+	"github.com/franchb/lean-go/internal/nativegen"
 )
 
 // The adapter is split in two files. <name>.go is plain Go over []byte: it
@@ -13,9 +15,14 @@ import (
 // extracted API (see backendNative in gobackend.go).
 
 func goType(bits int) string { return fmt.Sprintf("uint%d", bits) }
-func goField(s *Sub) string  { return cap1(s.Name) }
+
+// goName is the Go identifier for a spec field or Lean name: the native
+// emitter's rule, so the adapter, its tests and the extracted package agree
+// (spec field id is Header.ID in both).
+func goName(name string) string { return nativegen.ExportedName(name) }
+func goField(s *Sub) string     { return goName(s.Name) }
 func goReason(r string) string {
-	return "Reason" + cap1(r)
+	return "Reason" + goName(r)
 }
 
 // reasonInfo describes one Reason constant.

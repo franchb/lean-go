@@ -62,7 +62,7 @@ func assertDerivedHelper(t *testing.T, program map[string]any, owner, helper str
 	}
 	provenance := provenanceOf(program)
 	jsonEqual(t, provenance[helper], fmt.Sprintf(`{"name":%q,"dependencies":[%q],"rewrites":[]}`, helper, owner))
-	if provenance[owner] == nil || program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" {
+	if provenance[owner] == nil || program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" {
 		t.Fatal("owner provenance or identity")
 	}
 	return function

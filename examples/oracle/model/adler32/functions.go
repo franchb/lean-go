@@ -3,8 +3,8 @@
 package extracted
 
 // Checksum is the Lean function Adler32.checksum.
-func Checksum(v1 State) uint32 {
-	return (v1.High << 16) | v1.Low
+func Checksum(state State) uint32 {
+	return (state.High << 16) | state.Low
 }
 
 // Initial is the Lean function Adler32.initial.
@@ -26,11 +26,11 @@ func step(v1 State, v2 uint8) State {
 	return State{Low: v7, High: reduce(v1.High + v7)}
 }
 
-// Update is the Lean function Adler32.update, a left fold of Adler32.step over the bytes
-// of data in order. data is only read during the call; it is neither retained
-// nor modified, and its length is not limited.
-func Update(state State, data []byte) State {
-	for _, b := range data {
+// Update is the Lean function Adler32.update, a left fold of Adler32.step
+// over the byte slice bytes, in order. bytes is only read during the call; it
+// is neither retained nor modified, and its length is not limited.
+func Update(state State, bytes []byte) State {
+	for _, b := range bytes {
 		state = step(state, b)
 	}
 	return state

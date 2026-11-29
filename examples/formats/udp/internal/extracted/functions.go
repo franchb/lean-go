@@ -8,18 +8,18 @@ func be16w(v1 uint8, v2 uint8) uint32 {
 }
 
 // Classify is the Lean function UdpHeader.classify.
-func Classify(v1 Header, v2 uint32) Availability {
-	v7 := payloadLength(v1.Length)
-	if v2 < v7 {
-		return Availability{f0_0: v7 - v2}
+func Classify(h Header, available uint32) Availability {
+	v7 := payloadLength(h.Length)
+	if available < v7 {
+		return Availability{f0_0: v7 - available}
 	}
 	return Availability{tag: 1, f1_0: v7}
 }
 
 // Parse is the Lean function UdpHeader.parse.
-func Parse(v1 Wire) ParseResult {
-	if uint32(8) <= be16w(v1.B4, v1.B5) {
-		return ParseResult{f0_0: Header{SrcPort: u16(v1.B0, v1.B1), DstPort: u16(v1.B2, v1.B3), Length: u16(v1.B4, v1.B5), Checksum: u16(v1.B6, v1.B7)}}
+func Parse(w Wire) ParseResult {
+	if uint32(8) <= be16w(w.B4, w.B5) {
+		return ParseResult{f0_0: Header{SrcPort: u16(w.B0, w.B1), DstPort: u16(w.B2, w.B3), Length: u16(w.B4, w.B5), Checksum: u16(w.B6, w.B7)}}
 	}
 	return ParseResult{tag: 1}
 }
@@ -34,8 +34,8 @@ func payloadLength(v1 uint16) uint32 {
 }
 
 // Serialize is the Lean function UdpHeader.serialize.
-func Serialize(v1 Header) Wire {
-	return Wire{B0: uint8(v1.SrcPort >> 8), B1: uint8(v1.SrcPort), B2: uint8(v1.DstPort >> 8), B3: uint8(v1.DstPort), B4: uint8(v1.Length >> 8), B5: uint8(v1.Length), B6: uint8(v1.Checksum >> 8), B7: uint8(v1.Checksum)}
+func Serialize(h Header) Wire {
+	return Wire{B0: uint8(h.SrcPort >> 8), B1: uint8(h.SrcPort), B2: uint8(h.DstPort >> 8), B3: uint8(h.DstPort), B4: uint8(h.Length >> 8), B5: uint8(h.Length), B6: uint8(h.Checksum >> 8), B7: uint8(h.Checksum)}
 }
 
 // u16 implements the Lean function UdpHeader.u16.
@@ -44,8 +44,8 @@ func u16(v1 uint8, v2 uint8) uint16 {
 }
 
 // Validate is the Lean function UdpHeader.validate.
-func Validate(v1 Header) Validity {
-	if uint32(8) <= uint32(v1.Length) {
+func Validate(h Header) Validity {
+	if uint32(8) <= uint32(h.Length) {
 		return Validity{}
 	}
 	return Validity{tag: 1}

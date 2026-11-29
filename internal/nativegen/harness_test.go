@@ -529,6 +529,7 @@ func harnessModule(t testing.TB, dir string, opts Options) []string {
 	writePackage(t, dir, map[string][]byte{"go.mod": []byte("module difftest\n\ngo 1.27\n")})
 	var modules []string
 	var programs []*moduleir.Program
+	named := 0
 	for _, path := range trackedIR(t) {
 		programs = append(programs, loadIR(t, path))
 		if variant := reversedConstructors(loadIR(t, path)); variant != nil {
@@ -557,6 +558,20 @@ func harnessModule(t testing.TB, dir string, opts Options) []string {
 		source := newDriver(t, p, metered, native).source()
 		writePackage(t, base, map[string][]byte{"diff_test.go": []byte(source)})
 		modules = append(modules, p.Module)
+		var api API
+		manifestAPI(t, native, &api)
+		for _, f := range api.Functions {
+			for _, name := range f.Params {
+				if !localPattern.MatchString(name) && !slices.Contains(foldFallback[:], name) {
+					named++
+				}
+			}
+		}
+	}
+	// The tracked IR carries source parameter names, so the comparison
+	// covers packages whose roots use them.
+	if named < 50 {
+		t.Fatalf("only %d root parameters use source names", named)
 	}
 	return modules
 }
@@ -599,8 +614,9 @@ func reversedConstructors(p *moduleir.Program) *moduleir.Program {
 	return p
 }
 
-// renamed returns p with every JSON string equal to a key replaced, and the
-// IR's sorted lists sorted again.
+// renamed returns p with every JSON string and object key equal to a key of
+// names replaced (api.parameters and api.records are keyed by Lean names),
+// and the IR's sorted lists sorted again.
 func renamed(t testing.TB, p *moduleir.Program, names map[string]string) *moduleir.Program {
 	t.Helper()
 	data, err := json.Marshal(p)
@@ -623,9 +639,14 @@ func renamed(t testing.TB, p *moduleir.Program, names map[string]string) *module
 				v[i] = walk(v[i])
 			}
 		case map[string]any:
-			for k := range v {
-				v[k] = walk(v[k])
+			out := map[string]any{}
+			for k, value := range v {
+				if replacement, ok := names[k]; ok {
+					k = replacement
+				}
+				out[k] = walk(value)
 			}
+			return out
 		}
 		return v
 	}

@@ -23,7 +23,7 @@ const HeaderSize = 12
 // Header holds the decoded fields. Constant and reserved fields are not
 // stored: Parse checks them and AppendSerialize writes them.
 type Header struct {
-	Id      uint16 // bytes 0..1, big-endian
+	ID      uint16 // bytes 0..1, big-endian
 	Qr      uint8  // bytes 2..3, big-endian, bits 15..15
 	Opcode  uint8  // bytes 2..3, big-endian, bits 11..14
 	Aa      uint8  // bytes 2..3, big-endian, bits 10..10

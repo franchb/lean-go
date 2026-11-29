@@ -28,7 +28,9 @@ func backendMetered(f *Format) string {
 	p("l)\n}\n\n")
 	p("func fromLean(lh codec.Header) (Header, error) {\n\tvar h Header\n\tvar ok bool\n")
 	for _, s := range f.Fields {
-		p("\tif h.%s, ok = lh.%s(); !ok {\n\t\treturn Header{}, internal(errUnexpected)\n\t}\n", goField(s), goField(s))
+		// The metered accessors keep modulegen's names, which do not apply
+		// the initialism rule (lh.Id, while the adapter field is h.ID).
+		p("\tif h.%s, ok = lh.%s(); !ok {\n\t\treturn Header{}, internal(errUnexpected)\n\t}\n", goField(s), cap1(s.Name))
 	}
 	p("\treturn h, nil\n}\n\n")
 
