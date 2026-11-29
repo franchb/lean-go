@@ -12,42 +12,47 @@ Changes on the development branch since `v0.1.0-alpha.16`.
 
 **Breaking**
 
-- Native packages and wire-format adapters use Go names. Exported names write
-  initialisms in upper case, as https://go.dev/wiki/CodeReviewComments#initialisms
-  asks, using the union of golint's `commonInitialisms` and the default of
-  staticcheck's `initialisms` option (check ST1003): the Lean field `id` is
-  the Go field `ID`, `userId` is `UserID`. The DNS example's `Header.Id` is
-  now `Header.ID`; it is the only name of a tracked package that changes.
-  Root parameters take their Lean binder names
-  (`func Clamp(value uint64, limit uint64) uint64` instead of
-  `func Clamp(v1 uint64, v2 uint64) uint64`); a binder Go cannot use gets a
-  trailing underscore (`byte_`) or keeps the numbered name `v<N>`. Godoc
-  shows the new names. The rules, and what is not renamed (helper and
-  constructor parameters, native code inside metered packages, the metered
-  API), are in [native mode](docs/native-mode.md#names).
+- Exported names of native packages and wire-format adapters write
+  initialisms in upper case, as
+  [Go Code Review Comments](https://go.dev/wiki/CodeReviewComments#initialisms)
+  asks: the Lean field `id` is the Go field `ID`, and `userId` is `UserID`.
+  The initialisms are the union of golint's `commonInitialisms` and the
+  default of staticcheck's `initialisms` option (check ST1003). Among the
+  tracked packages one name changes: the DNS example's `Header.Id` is now
+  `Header.ID`.
+- The parameters of the exported functions of a native package take their
+  Lean binder names: `func Clamp(value uint64, limit uint64) uint64`, where
+  it was `func Clamp(v1 uint64, v2 uint64) uint64`. A binder whose name Go or
+  the package already uses gets a trailing underscore (`byte_`); one that is
+  not a Go identifier, or that still collides, keeps its numbered name
+  (`v1`). Godoc shows the new names. Not renamed: the parameters of helpers
+  and of constructor functions, the native code inside metered packages, and
+  the metered API. The rules are in
+  [native mode](docs/native-mode.md#names).
 - To upgrade, regenerate every IR file and generated package with this
   version, and rename `Id`-style fields and identifiers in code that uses a
-  native package or a wire-format adapter (`h.Id` becomes `h.ID`). Callers
-  pass arguments by position, so parameter names need no change.
+  native package or a wire-format adapter (`h.Id` becomes `h.ID`). Go passes
+  arguments by position, so callers need no change for the parameter names.
 - Module IR is `lean-go-ir/v25` and metered manifests are
-  `lean-go-manifest/v25`: the IR's `api` object has a new `parameters` entry
+  `lean-go-manifest/v25`: the IR's `api` object has a new entry `parameters`
   with the binder names of every root (`""` for an anonymous or hygienic
   binder). IR and manifests of earlier schemas are rejected with an
-  "unsupported ... schema" error that names the schema found.
-- Native manifests are `lean-go-native-manifest/v2` from
+  "unsupported … schema" error that names the schema found.
+- Native manifests are `lean-go-native-manifest/v2`, written by
   `lean-go-nativegen/v3`; `go_api.functions` lists each root's Go parameter
   names under `params`. `check-proofs` rejects native manifests of v1.
 
 **Fixes**
 
 - Native generation no longer hangs when a helper function or a recursive
-  root has a Lean name whose last component is `v` or `n`, or when two such
-  functions end in `j`. The allocator of unexported Go names looped forever
-  on them, because every numbered form of these names (`v2`, `n3`, ...) is
-  reserved for locals of generated function bodies. Such a function is now
-  named with an `fn` prefix (`fnv`, `fnv2`, ...). Every name the allocator
-  returned before is unchanged. Metered generation was not affected: the
-  native code it embeds names everything with a prefix.
+  root has a Lean name whose last component is `v` or `n`, or when two of
+  them have the last component `j`. The allocator of unexported Go names
+  looped forever on these, because every numbered form of such a name (`v2`,
+  `n3`, …) is reserved for the locals of generated function bodies. Such a
+  function now gets an `fn` prefix (`fnv`, `fnv2`, …); every name the
+  allocator returned before is unchanged. `v0.1.0-alpha.16` has the hang.
+  Metered generation never had it, because the native code it embeds names
+  everything with a prefix.
 
 ## v0.1.0-alpha.16 (2026-11-29)
 

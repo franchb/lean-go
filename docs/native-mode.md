@@ -108,11 +108,12 @@ lower case (`idOf`). Names are allocated in a fixed order (types in IR
 order, constructor functions by Lean constructor name, roots in root order),
 and a later name that collides gets a numeric suffix: `Mirror`, then
 `Mirror2`. Unexported package-level names avoid Go keywords, predeclared
-identifiers, the names `errors`, `d`, `err`, `state`, `data`, `b`, `i`, `n`,
-`v`, `ok`, `zero`, `next`, `tag`, `p` and `node`, and every name of the form
-`vN`, `nN`, `jN` or `fN_M` (N and M are digit strings), and a preferred name of
-that form gets an `fn` prefix, as does a taken `v`, `n`, `j` or `fN_`
-whose numbered forms all have that form (a helper `v` is `fnv`).
+identifiers, the fixed names the emitter uses itself (`errors`, `d`, `err`,
+`state`, `data`, `b`, `i`, `n`, `v`, `ok`, `zero`, `next`, `tag`, `p`,
+`node`) and every name of the form `vN`, `nN`, `jN` or `fN_M`, where N and M
+are digit strings. A preferred name of one of those forms gets an `fn`
+prefix, and so does a taken `v`, `n`, `j` or `fN_`, whose numbered forms
+would all have such a form: a helper `v` is `fnv`.
 
 **Parameter names.** The IR's `api.parameters` gives, for every root, the
 Lean binder name of each parameter, or `""` when the binder is anonymous,
