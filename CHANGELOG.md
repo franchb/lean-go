@@ -6,6 +6,10 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
+## Unreleased
+
+Changes on the development branch since `v0.1.0-alpha.16`: none yet.
+
 ## v0.1.0-alpha.16 (2026-11-29)
 
 One Go command replaces the Python tool, native Go becomes the default
