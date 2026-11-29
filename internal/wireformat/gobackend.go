@@ -63,7 +63,7 @@ func backendNative(f *Format) string {
 	if len(f.Parse) > 0 {
 		p("\tswitch {\n")
 		for _, c := range f.Parse {
-			p("\tcase r.Is%s():\n\t\treturn %s, nil\n", cap1(c.Reason), goReason(c.Reason))
+			p("\tcase r.Is%s():\n\t\treturn %s, nil\n", goName(c.Reason), goReason(c.Reason))
 		}
 		p("\t}\n")
 	}
@@ -72,7 +72,7 @@ func backendNative(f *Format) string {
 	p("func leanValidate(h *Header) (Reason, error) {\n\tr := codec.Validate(toLean(h))\n")
 	p("\tswitch {\n\tcase r.IsValid():\n\t\treturn 0, nil\n")
 	for _, c := range f.Valid {
-		p("\tcase r.Is%s():\n\t\treturn %s, nil\n", cap1(c.Reason), goReason(c.Reason))
+		p("\tcase r.Is%s():\n\t\treturn %s, nil\n", goName(c.Reason), goReason(c.Reason))
 	}
 	p("\t}\n\treturn 0, internal(errUnexpected)\n}\n\n")
 
@@ -149,13 +149,13 @@ func checkNativeAPI(f *Format, manifest []byte) error {
 			return
 		}
 		for _, c := range is {
-			if got.Is[name+"."+c] != "Is"+cap1(c) {
-				bad("%s.%s has no method Is%s", name, c, cap1(c))
+			if got.Is[name+"."+c] != "Is"+goName(c) {
+				bad("%s.%s has no method Is%s", name, c, goName(c))
 			}
 		}
 		for _, c := range as {
-			if got.As[name+"."+c] != "As"+cap1(c) {
-				bad("%s.%s has no method As%s", name, c, cap1(c))
+			if got.As[name+"."+c] != "As"+goName(c) {
+				bad("%s.%s has no method As%s", name, c, goName(c))
 			}
 		}
 	}

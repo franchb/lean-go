@@ -321,7 +321,7 @@ def run (a b : UInt64) : Result :=
    18446744073709551615, 18446744073709551617,
    decide (a = b), decide (a < b), decide (a ≤ b)⟩
 `, numericOptions{modern: true})
-	if program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" {
+	if program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" {
 		t.Fatal("schema or profile")
 	}
 	if _, ok := obj(program["api"])["records"]; !ok {

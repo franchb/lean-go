@@ -198,7 +198,7 @@ func TestStrictJoinDecode(t *testing.T) {
 		{`"args":[]`, `"args":{}`}, {`"args":[]`, `"args":["1"]`}, {`"args":[]`, `"args":[1.5]`},
 		{`"target":3`, `"target":3,"target":3`}, {`"target":3`, `"target":null`}, {`"target":3`, `"target":"3"`},
 		{`"body":{"op":"return","var":1}`, `"body":null`}, {`"join":{"id":3`, `"join":{"extra":0,"id":3`},
-		{`"lean-go-ir/v24"`, `"lean-go-ir/v25"`}, {`"features":["join","uint32"]`, `"features":["uint32"]`},
+		{`"lean-go-ir/v25"`, `"lean-go-ir/v26"`}, {`"features":["join","uint32"]`, `"features":["uint32"]`},
 	} {
 		bad := bytes.Replace(valid, []byte(pair[0]), []byte(pair[1]), 1)
 		if bytes.Equal(valid, bad) {

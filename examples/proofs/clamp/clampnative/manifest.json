@@ -1,13 +1,13 @@
 {
-  "schema": "lean-go-native-manifest/v1",
+  "schema": "lean-go-native-manifest/v2",
   "mode": "native",
-  "generator": "lean-go-nativegen/v2",
-  "generator_source_sha256": "af39bad95490c5e943f468e72dbe11aaed9b3a6831edb89480aa9f21991e6b21",
-  "validator_source_sha256": "d6bd18ba4e7d84e95051ce15b95d4d32d2945ace3da795f8c5ea62528e79d456",
-  "ir_sha256": "b14a50709a3f1b0813706eb48d7c70cae5463ebb70ef65eb443909d835837e9e",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "1c67d206a1d1cfa31ed761ed8d7c888753d8fb2a5228139925da0ac16cadecb2",
   "max_depth": 10000,
   "program": {
-    "schema": "lean-go-ir/v24",
+    "schema": "lean-go-ir/v25",
     "profile": "pure-module/v22",
     "stage": "pure-mono",
     "lean_version": "4.36.0",
@@ -22,7 +22,7 @@
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
-      "producer/LeanGo/Module/Export.lean": "1c0115ad628b459c007fcafa75d23efb0ced5110755850d854329381dd3b913e",
+      "producer/LeanGo/Module/Export.lean": "2c84d0369c5a35f7255361e3400558bac877dda04164d408186de9f8005b418a",
       "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
       "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
       "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
@@ -182,11 +182,17 @@
       }
     ],
     "api": {
+      "parameters": {
+        "Clamp.clamp": [
+          "value",
+          "limit"
+        ]
+      },
       "records": {}
     }
   },
   "generated_files": {
-    "functions.go": "4d4f95faefbf06eb08b172b81ee77801d029dbeb7707092b8ddff648acf6548a",
+    "functions.go": "3be88fdca506c7914df7aea2e6a82c121814f1e24d3bfff27887ff167e58fd5d",
     "native.go": "c5ca5c27ceb155885620d37dbda87e4f6b1b511cb2b3a75c191f3bd6d1a12c50",
     "types.go": "74c7846757aeba5f1616c82b296f09988c8de537720fc2656b3810a137792fac"
   },
@@ -228,6 +234,10 @@
     "functions": {
       "Clamp.clamp": {
         "go": "Clamp",
+        "params": [
+          "value",
+          "limit"
+        ],
         "error": false
       }
     }

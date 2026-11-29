@@ -24,28 +24,28 @@ as its default so that existing callers are unchanged. `lean-go regenerate` name
 tracked artifact explicitly (see [`internal/artifacts`](../internal/artifacts)).
 
 The emitter is [`internal/nativegen`](../internal/nativegen). It reads only
-the IR's types, functions, code, API record names and `moduleir.RootNames`,
-after `moduleir.Validate`.
+the IR's types, functions, code, API record and parameter names and
+`moduleir.RootNames`, after `moduleir.Validate`.
 
 ## Mapping
 
 | Lean | Go | Example |
 | --- | --- | --- |
-| `UInt8`, `UInt16`, `UInt32`, `UInt64` | `uint8` … `uint64` | `func Clamp(v1 uint32, v2 uint32, v3 uint32) uint32` |
+| `UInt8`, `UInt16`, `UInt32`, `UInt64` | `uint8` … `uint64` | `func Clamp(value uint64, limit uint64) uint64` |
 | `Bool` | `bool` | |
 | structure, or any one-constructor type with fields that is not recursive | struct with exported fields named from the source record, or `Field0`… when the IR has no record names | `type State struct { Low uint32; High uint32 }` |
 | other non-recursive inductive type (enumerations included) | value struct with unexported tag and fields; constructor functions; `Is`/`As` methods; enumerations also get `String` | `func ColorRed() Color`, `func (v ParseResult) AsParsed() (Header, bool)` |
 | recursive inductive type | immutable handle `struct{ p *node }` to a shared node; constructor functions; `Is`/`As` methods | `func TreeBranch(a0 Tree, a1 Tree) Tree` |
-| non-recursive function | function | `func Reserve(v1 State, v2 uint64) Outcome` |
+| non-recursive function | function | `func Reserve(state State, amount uint64) Outcome` |
 | recursive function, or one calling a recursive function | function returning `(T, error)` | `func Mirror(v1 Tree) (Tree, error)` |
-| byte fold root `def f (s : T) (xs : List UInt8) := xs.foldl step s` | loop over a borrowed `[]byte` | `func Update(state State, data []byte) State` |
+| byte fold root `def f (s : T) (xs : List UInt8) := xs.foldl step s` | loop over a borrowed `[]byte` | `func Update(state State, bytes []byte) State` |
 
 The generated Adler-32 package is the whole of this:
 
 ```go
 // Checksum is the Lean function Adler32.checksum.
-func Checksum(v1 State) uint32 {
-	return (v1.High << 16) | v1.Low
+func Checksum(state State) uint32 {
+	return (state.High << 16) | state.Low
 }
 
 // reduce implements the Lean function Adler32.reduce.
@@ -62,11 +62,11 @@ func step(v1 State, v2 uint8) State {
 	return State{Low: v7, High: reduce(v1.High + v7)}
 }
 
-// Update is the Lean function Adler32.update, a left fold of Adler32.step over the bytes
-// of data in order. data is only read during the call; it is neither retained
-// nor modified, and its length is not limited.
-func Update(state State, data []byte) State {
-	for _, b := range data {
+// Update is the Lean function Adler32.update, a left fold of Adler32.step
+// over the byte slice bytes, in order. bytes is only read during the call; it
+// is neither retained nor modified, and its length is not limited.
+func Update(state State, bytes []byte) State {
+	for _, b := range bytes {
 		state = step(state, b)
 	}
 	return state
@@ -79,29 +79,95 @@ constants and field projections are written inline, so small helpers stay
 inside Go's inlining budget. Constants are folded with Lean semantics at
 generation time: Go rejects constant expressions that overflow or divide by
 zero. Local joins become a block, a label and `goto`s with the join
-parameters as variables, without closures or allocation. Parameters are
-named `v1`, `v2`, … because the IR does not carry source parameter names.
+parameters as variables, without closures or allocation. The parameters of
+roots carry their Lean binder names where Go allows them (`state`,
+`bytes`); helper parameters and locals are numbered by IR variable (`v1`,
+`v7`). See [Names](#names).
 
 ### Names
 
-Exported names derive from the last component of the Lean name, with
-characters other than letters, digits and `_` replaced by `_`, and an `X`
-prefix when the first letter has no upper case. They are allocated in a fixed
-order (types in IR order, constructor functions by Lean constructor name,
-roots in root order), and a later name that collides gets a numeric suffix:
-`Mirror`, then `Mirror2`. Unexported helper names avoid Go keywords,
-predeclared identifiers and the local names `vN`, `nN`, `jN`, `d` and `err`.
+**Exported names.** A type, constructor function, method or root takes the
+last component of its Lean name. Characters other than letters, digits and
+`_` become `_`; the first letter is upper-cased, and the name gets an `X`
+prefix when that letter has no upper case. Initialisms are then written in
+upper case, as Go style asks
+(https://go.dev/wiki/CodeReviewComments#initialisms): the name is cut into
+words at underscores, at digits, before an upper-case letter that follows a
+lower-case one and before the last upper-case letter of a run that a
+lower-case letter follows, and every word that is an initialism, alone or
+with the digits that follow it (`Utf` before `8`), is upper-cased. The Lean
+field `id` is the Go field `ID`, `userId` is `UserID`, `parseUrl` is
+`ParseURL`; nothing else changes (`Idx` stays `Idx`). The initialisms are the
+union of the two lists Go linters ship, golint's `commonInitialisms` and the
+default of staticcheck's `initialisms` option used by check ST1003: ACL,
+AMQP, API, ASCII, CPU, CSS, DB, DNS, EOF, GID, GUID, HTML, HTTP, HTTPS, ID,
+IP, JSON, LHS, QPS, RAM, RHS, RPC, RTP, SIP, SLA, SMTP, SQL, SSH, TCP, TLS,
+TS, TTL, UDP, UI, UID, UUID, URI, URL, UTF8, VM, XML, XMPP, XSRF, XSS.
+Unexported helper names use the same words with a leading initialism in
+lower case (`idOf`). Names are allocated in a fixed order (types in IR
+order, constructor functions by Lean constructor name, roots in root order),
+and a later name that collides gets a numeric suffix: `Mirror`, then
+`Mirror2`. Unexported package-level names avoid Go keywords, predeclared
+identifiers, the fixed names the emitter uses itself (`errors`, `d`, `err`,
+`state`, `data`, `b`, `i`, `n`, `v`, `ok`, `zero`, `next`, `tag`, `p`,
+`node`) and every name of the form `vN`, `nN`, `jN` or `fN_M`, where N and M
+are digit strings. A preferred name of one of those forms gets an `fn`
+prefix, and so does a taken `v`, `n`, `j` or `fN_`, whose numbered forms
+would all have such a form: a helper `v` is `fnv`.
+
+**Parameter names.** The IR's `api.parameters` gives, for every root, the
+Lean binder name of each parameter, or `""` when the binder is anonymous,
+hierarchical or hygienic (the binders of an arrow type such as
+`UInt32 → UInt32`). For parameter *i* of a root, with source name *c*:
+
+1. If *c* is `""` or `_`, or is neither a Go identifier nor a Go keyword
+   (`x'`, `my name`, `x₁`), the parameter keeps its fallback name.
+2. Otherwise the candidate is *c* with the initialism rule applied to every
+   word but the first: `userId` is `userID`, `id` stays `id`.
+3. The candidate is taken when it is a Go keyword, a predeclared identifier
+   (any name of the universe scope: types, constants, `nil`, `iota`, the
+   built-in functions), a package-level name of the generated package (a
+   type, constructor function, root, helper, node or zero-value variable,
+   `MaxDepth`, `ErrDepth`), a local name of generated bodies (`vN`, `nN`,
+   `jN`, `fN_M`), or a local of an emitted form of this root: `d` and `err`
+   for a recursive root, `b` for a byte fold, and also `next` and `err` for
+   a byte fold whose step can fail.
+4. A taken candidate gets a trailing underscore (`type_`, `byte_`, `len_`,
+   `Point_`); if that is taken too, the parameter keeps its fallback name.
+5. When two or more parameters of the root end with the same name, all of
+   them keep their fallback names.
+
+The fallback name is `v` followed by the parameter's IR variable number
+(`v1`, `v3`: the numbers need not be consecutive), and for the two
+parameters of a byte-fold loop `state` and `data`. A byte-fold loop never
+gets two equal names: a source name equal to the other parameter's fallback
+counts as a duplicate under rule 5. Examples:
+`func Clamp(value uint64, limit uint64) uint64`,
+`func UpdateByte(state uint16, byte_ uint8) uint16`,
+`func Mirror(v1 Tree) (Tree, error)` (the binder of `Tree → Tree` is
+hygienic). The names apply to every emitted form of a root: the exported
+function, the depth wrapper and the internal function behind it, and the
+byte-fold loop. A parameter name never changes what a function computes.
+
+**Not renamed.** Helper functions keep `v1`, `v2`, … parameters, and so does
+a byte-fold root's own list recursion when the list type is emitted.
+Constructor functions keep `a0`, `a1`, … and their doc comments.
+Native code embedded in metered packages (their fast path) keeps numbered
+parameters. Metered mode's API (`RunTyped(a0, a1, l)`, `New…`, accessors)
+is unchanged and does not apply the initialism rule.
+
 Every doc comment carries the full Lean name. The manifest records every
 mapping.
 
 ### Manifest
 
-`manifest.json` has `"schema": "lean-go-native-manifest/v1"`, `"mode":
+`manifest.json` has `"schema": "lean-go-native-manifest/v2"`, `"mode":
 "native"`, the generator and validator source digests, the IR digest,
 `max_depth`, the program, the SHA-256 of each generated file, the
 primitives used, and `go_api`: for each Lean type its Go name, kind, zero
 constructor, fields or constructor functions and methods; for each root its
-Go name, whether it returns an error, and its byte-fold step.
+Go name, its Go parameter names in order (`params`; for a byte fold the
+loop's two names), whether it returns an error, and its byte-fold step.
 
 ## Guarantees
 

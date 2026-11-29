@@ -1,11 +1,11 @@
 {
-  "schema": "lean-go-manifest/v24",
+  "schema": "lean-go-manifest/v25",
   "generator": "lean-go-modulegen/v20",
-  "generator_source_sha256": "5d1a3e11ada9e3be8c90559f2c14f620ffbd9e4c6660ce121b9d2b88945e4e9d",
-  "validator_source_sha256": "d6bd18ba4e7d84e95051ce15b95d4d32d2945ace3da795f8c5ea62528e79d456",
-  "ir_sha256": "427c141542fa8c59c5e8c8a823c15c0969eefe59d9d576781fabffb84ef1c2c9",
+  "generator_source_sha256": "712a517a0ecd7f079b5ddd54c5b22ea8048fca61b945d3d7a0fb8366a14c98c4",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
+  "ir_sha256": "bc349f9ae3e9ca726839d9f510bfeef2ec57b87c28a126c2a33142b205aeef27",
   "program": {
-    "schema": "lean-go-ir/v24",
+    "schema": "lean-go-ir/v25",
     "profile": "pure-module/v22",
     "stage": "pure-mono",
     "lean_version": "4.36.0",
@@ -18,7 +18,7 @@
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
-      "producer/LeanGo/Module/Export.lean": "1c0115ad628b459c007fcafa75d23efb0ced5110755850d854329381dd3b913e",
+      "producer/LeanGo/Module/Export.lean": "2c84d0369c5a35f7255361e3400558bac877dda04164d408186de9f8005b418a",
       "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
       "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
       "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
@@ -186,6 +186,11 @@
       }
     ],
     "api": {
+      "parameters": {
+        "Choice.rotate": [
+          ""
+        ]
+      },
       "records": {}
     }
   },

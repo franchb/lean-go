@@ -11,17 +11,17 @@ func step(v1 uint16) uint16 {
 	return v3 ^ uint16(4129)
 }
 
-// Update is the Lean function Crc16.update, a left fold of Crc16.updateByte over the bytes
-// of data in order. data is only read during the call; it is neither retained
-// nor modified, and its length is not limited.
-func Update(state uint16, data []byte) uint16 {
-	for _, b := range data {
+// Update is the Lean function Crc16.update, a left fold of Crc16.updateByte
+// over the byte slice bytes, in order. bytes is only read during the call; it
+// is neither retained nor modified, and its length is not limited.
+func Update(state uint16, bytes []byte) uint16 {
+	for _, b := range bytes {
 		state = UpdateByte(state, b)
 	}
 	return state
 }
 
 // UpdateByte is the Lean function Crc16.updateByte.
-func UpdateByte(v1 uint16, v2 uint8) uint16 {
-	return step(step(step(step(step(step(step(step(v1 ^ (uint16(v2) << 8)))))))))
+func UpdateByte(state uint16, byte_ uint8) uint16 {
+	return step(step(step(step(step(step(step(step(state ^ (uint16(byte_) << 8)))))))))
 }

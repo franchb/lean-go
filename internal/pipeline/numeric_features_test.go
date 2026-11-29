@@ -16,7 +16,7 @@ func rawFeatureProgram(body any, multi bool) (map[string]any, []string) {
 		roots = append(roots, "Example.second")
 	}
 	return map[string]any{"module": "Example", "functions": []any{map[string]any{"name": "Example.run", "body": body}},
-		"types": []any{}, "claims": []any{}, "rewrites": []any{}, "provenance": []any{}, "api": map[string]any{"records": map[string]any{}},
+		"types": []any{}, "claims": []any{}, "rewrites": []any{}, "provenance": []any{}, "api": map[string]any{"parameters": map[string]any{}, "records": map[string]any{}},
 		"roots": roots}, roots
 }
 
@@ -36,7 +36,7 @@ func rawFeatures(t *testing.T, program map[string]any, roots []string) []string 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Values["schema"] != Schema || result.Values["profile"] != Profile || Schema != "lean-go-ir/v24" || Profile != "pure-module/v22" {
+	if result.Values["schema"] != Schema || result.Values["profile"] != Profile || Schema != "lean-go-ir/v25" || Profile != "pure-module/v22" {
 		t.Fatalf("schema %v profile %v", result.Values["schema"], result.Values["profile"])
 	}
 	return typesAny(result.Values["features"])

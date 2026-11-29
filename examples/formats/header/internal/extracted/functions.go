@@ -3,10 +3,10 @@
 package extracted
 
 // Classify is the Lean function DemoHeader.classify.
-func Classify(v1 Header, v2 uint32) Availability {
-	v5 := uint32(v1.Length)
-	if v2 < v5 {
-		return Availability{f0_0: v5 - v2}
+func Classify(h Header, available uint32) Availability {
+	v5 := uint32(h.Length)
+	if available < v5 {
+		return Availability{f0_0: v5 - available}
 	}
 	return Availability{tag: 1, f1_0: v5}
 }
@@ -22,11 +22,11 @@ func getReserved(v1 uint32) uint32 {
 }
 
 // Parse is the Lean function DemoHeader.parse.
-func Parse(v1 Wire) ParseResult {
-	if uint32(v1.B0) == uint32(1) {
-		v10 := uint32(v1.B1)
+func Parse(w Wire) ParseResult {
+	if uint32(w.B0) == uint32(1) {
+		v10 := uint32(w.B1)
 		if getReserved(v10) == uint32(0) {
-			return ParseResult{f0_0: Header{Flags: uint8(getFlags(v10)), Length: u16(v1.B2, v1.B3)}}
+			return ParseResult{f0_0: Header{Flags: uint8(getFlags(v10)), Length: u16(w.B2, w.B3)}}
 		}
 		return ParseResult{tag: 2}
 	}
@@ -34,8 +34,8 @@ func Parse(v1 Wire) ParseResult {
 }
 
 // Serialize is the Lean function DemoHeader.serialize.
-func Serialize(v1 Header) Wire {
-	return Wire{B0: uint8(1), B1: uint8(uint32(v1.Flags)), B2: uint8(v1.Length >> 8), B3: uint8(v1.Length)}
+func Serialize(h Header) Wire {
+	return Wire{B0: uint8(1), B1: uint8(uint32(h.Flags)), B2: uint8(h.Length >> 8), B3: uint8(h.Length)}
 }
 
 // u16 implements the Lean function DemoHeader.u16.
@@ -44,8 +44,8 @@ func u16(v1 uint8, v2 uint8) uint16 {
 }
 
 // Validate is the Lean function DemoHeader.validate.
-func Validate(v1 Header) Validity {
-	if uint32(v1.Flags) < uint32(4) {
+func Validate(h Header) Validity {
+	if uint32(h.Flags) < uint32(4) {
 		return Validity{}
 	}
 	return Validity{tag: 1}

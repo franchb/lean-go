@@ -11,6 +11,6 @@ func cap2(v1 uint64, v2 uint64) uint64 {
 }
 
 // Clamp is the Lean function Clamp.clamp.
-func Clamp(v1 uint64, v2 uint64) uint64 {
-	return cap2(v1, v2)
+func Clamp(value uint64, limit uint64) uint64 {
+	return cap2(value, limit)
 }

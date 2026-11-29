@@ -341,7 +341,7 @@ func ByteCampaign() Fixed {
 
 // Fixed campaign IR identity.
 const (
-	fixedSchema  = "lean-go-ir/v24"
+	fixedSchema  = "lean-go-ir/v25"
 	fixedProfile = "pure-module/v22"
 )
 

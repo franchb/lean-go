@@ -9,9 +9,28 @@ import (
 	"testing"
 )
 
-// declare sets the exact feature list, as the producer does. A program that is
-// invalid for any other reason keeps its list and fails for that reason.
+// declare sets the exact feature list and, as the producer does, an
+// api.parameters entry for every root: names already given for a root with
+// the right arity are kept, the others become "". A program that is invalid
+// for any other reason keeps its list and fails for that reason. Tests of
+// api.parameters itself call Validate directly.
 func declare(p *Program) *Program {
+	if p.API != nil {
+		parameters := map[string][]string{}
+		for _, root := range p.Roots {
+			for _, f := range p.Functions {
+				if f.Name != root {
+					continue
+				}
+				names := p.API.Parameters[root]
+				if names == nil || len(names) != len(f.Params) {
+					names = make([]string, len(f.Params))
+				}
+				parameters[root] = names
+			}
+		}
+		p.API.Parameters = parameters
+	}
 	if features, err := UsedFeatures(p); err == nil {
 		p.Features = features
 	}
@@ -72,7 +91,7 @@ func TestRejectInvalidPrograms(t *testing.T) {
 func TestStrictDecode(t *testing.T) {
 	raw, _ := json.Marshal(validProgram())
 	for name, bad := range map[string][]byte{
-		"duplicate": bytes.Replace(raw, []byte(`"schema":`), []byte(`"schema":"lean-go-ir/v24","schema":`), 1),
+		"duplicate": bytes.Replace(raw, []byte(`"schema":`), []byte(`"schema":"lean-go-ir/v25","schema":`), 1),
 		"null":      bytes.Replace(raw, []byte(`"tag":0`), []byte(`"tag":null`), 1),
 		"unknown":   bytes.Replace(raw, []byte(`"tag":0`), []byte(`"tag":0,"extra":1`), 1),
 		"trailing":  append(append([]byte{}, raw...), []byte(`{}`)...),
@@ -244,8 +263,8 @@ func TestCompilerIdentityPairs(t *testing.T) {
 }
 
 func TestSchemaIdentity(t *testing.T) {
-	stale := []string{"lean-go-ir/v1", "lean-go-ir/v25", "lean-go-ir/v24x", ""}
-	for n := 2; n < 24; n++ {
+	stale := []string{"lean-go-ir/v1", "lean-go-ir/v26", "lean-go-ir/v25x", ""}
+	for n := 2; n < 25; n++ {
 		stale = append(stale, fmt.Sprintf("lean-go-ir/v%d", n))
 	}
 	for _, schema := range stale {
@@ -319,6 +338,7 @@ func TestFeatureFamilies(t *testing.T) {
 	widen := conversionProgram("UInt32.toUInt64")
 	half := scalarProgram(&Value{Kind: "primitive", Name: "UInt8.toUInt16", Args: []int{1}}, "UInt16", "UInt8")
 	half.Functions[0].Params = half.Functions[0].Params[:1]
+	declare(half)
 	for _, tc := range []struct {
 		p    *Program
 		want []string

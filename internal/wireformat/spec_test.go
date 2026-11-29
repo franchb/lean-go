@@ -2,6 +2,7 @@ package wireformat
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -134,5 +135,47 @@ func TestLayout(t *testing.T) {
 		"dscpTooWide dscpTooSmall labelTooWide bigTooWide lastTooWide seqTooSmall stampTooLarge cookieNotAllowed tagTooSmall tagTooLarge"
 	if got := strings.Join(reasons, " "); got != want {
 		t.Fatalf("validation checks:\n got %s\nwant %s", got, want)
+	}
+}
+
+// Go names follow the native emitter's initialism rule: the spec field id is
+// Header.ID, and its reasons ReasonIDMismatch and so on, in the adapter, its
+// tests and its backend alike.
+func TestGoNamesUseInitialisms(t *testing.T) {
+	f, err := build(t, `{"name": "demo", "fields": [{"name": "id", "type": "uint16", "max": 9}, {"name": "userId", "type": "uint8"}, {"name": "idx", "type": "uint8"}]}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ got, want string }{
+		{goField(f.Fields[0]), "ID"}, {goField(f.Fields[1]), "UserID"}, {goField(f.Fields[2]), "Idx"},
+		{goReason("idTooLarge"), "ReasonIDTooLarge"},
+	} {
+		if c.got != c.want {
+			t.Errorf("got %s, want %s", c.got, c.want)
+		}
+	}
+	files := f.GoFiles()
+	for name, src := range files {
+		if strings.Contains(src, ".Id ") || strings.Contains(src, ".Id)") || strings.Contains(src, "UserId") || strings.Contains(src, "ReasonId") {
+			t.Errorf("%s uses a name without initialisms:\n%s", name, src)
+		}
+	}
+	if !regexp.MustCompile(`\n\tID +uint16 `).MatchString(files[f.Name+".go"]) {
+		t.Errorf("adapter Header lacks field ID:\n%s", files[f.Name+".go"])
+	}
+}
+
+// The initialism rule changes only letter case, and names that differ only in
+// case are already rejected, so two spec fields can never share a Go name.
+func TestCaseOnlyGoNameCollisionsRejected(t *testing.T) {
+	for _, pair := range [][2]string{{"id", "iD"}, {"userId", "userID"}, {"url", "uRL"}} {
+		doc := fmt.Sprintf(`{"name": "demo", "fields": [{"name": %q, "type": "uint8"}, {"name": %q, "type": "uint8"}]}`, pair[0], pair[1])
+		if goName(pair[0]) != goName(pair[1]) {
+			t.Fatalf("%s and %s have different Go names", pair[0], pair[1])
+		}
+		_, err := build(t, doc)
+		if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("name %q differs only in case", pair[1])) {
+			t.Errorf("%s, %s: %v", pair[0], pair[1], err)
+		}
 	}
 }

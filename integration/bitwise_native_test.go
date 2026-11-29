@@ -329,7 +329,7 @@ func TestShiftLeftNativeNotationAndDirectCallsMatchNativeRawTypedAndArithmetic(t
 			if len(primitives) == 0 {
 				t.Fatal("no shift-left leaf emitted")
 			}
-			if result.ir["schema"] != "lean-go-ir/v24" || result.ir["profile"] != "pure-module/v22" {
+			if result.ir["schema"] != "lean-go-ir/v25" || result.ir["profile"] != "pure-module/v22" {
 				t.Fatal("schema or profile")
 			}
 			bitwise := false

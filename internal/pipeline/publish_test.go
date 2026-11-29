@@ -31,7 +31,7 @@ func readDir(t *testing.T, dir string) map[string]string {
 
 func TestPublishPackageRefusesOrReplaces(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "pkg")
-	first := map[string][]byte{"api.go": []byte("package x // one\n"), "manifest.json": []byte(`{"schema":"lean-go-manifest/v24","generated_files":{"api.go":"0"}}`)}
+	first := map[string][]byte{"api.go": []byte("package x // one\n"), "manifest.json": []byte(`{"schema":"lean-go-manifest/v25","generated_files":{"api.go":"0"}}`)}
 	if err := PublishPackage(dir, first, false); err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestReplaceAcceptsEitherMode(t *testing.T) {
 			t.Fatalf("%s: package holds %d files", mode, len(got))
 		}
 	}
-	foreign := map[string][]byte{"native.go": []byte("package x\n"), "manifest.json": []byte(`{"schema":"lean-go-native-manifest/v1","generated_files":{"native.go":"0"}}`)}
+	foreign := map[string][]byte{"native.go": []byte("package x\n"), "manifest.json": []byte(`{"schema":"lean-go-native-manifest/v2","generated_files":{"native.go":"0"}}`)}
 	os.WriteFile(filepath.Join(dir, "doc.go"), []byte("package x\n"), 0o644)
 	if err := PublishPackage(dir, foreign, true); err == nil {
 		t.Fatal("replaced a native package holding a hand-written file")
@@ -85,7 +85,7 @@ func TestReplaceAcceptsEitherMode(t *testing.T) {
 }
 
 func TestReplaceRefusesForeignDirectories(t *testing.T) {
-	files := map[string][]byte{"api.go": []byte("package x\n"), "manifest.json": []byte(`{"schema":"lean-go-manifest/v24","generated_files":{"api.go":"0"}}`)}
+	files := map[string][]byte{"api.go": []byte("package x\n"), "manifest.json": []byte(`{"schema":"lean-go-manifest/v25","generated_files":{"api.go":"0"}}`)}
 	for name, setup := range map[string]func(dir string){
 		"no manifest": func(dir string) { os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644) },
 		"handwritten": func(dir string) {

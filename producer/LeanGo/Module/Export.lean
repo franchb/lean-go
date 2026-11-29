@@ -53,7 +53,7 @@ def exportTypes (used : List String) : CoreM Json := do
 
 -- Direct structure fields follow constructor order, including embedded parents.
 -- Environment lookup does not run MetaM or consume the compiler name generator.
-def exportAPI (types : Json) : CoreM Json := do
+def exportAPI (types : Json) (parameters : Json) : CoreM Json := do
   let .arr declarations := types | throwError "Invalid exported type closure"
   let env ← getEnv
   let mut records := []
@@ -69,7 +69,37 @@ def exportAPI (types : Json) : CoreM Json := do
       unless info.fieldNames.size == fields.size do
         throwError "Structure field count mismatch: {name}"
       records := records ++ [(name, toJson (info.fieldNames.map Name.toString))]
-  return obj [("records", obj records)]
+  return obj [("parameters", parameters), ("records", obj records)]
+
+-- One binder name per domain of the `forallE` chain `signature` walks. The
+-- chain is read off the type as stored; nothing is instantiated, so no fresh
+-- names are generated.
+def binderNames : Expr → List Name
+  | .forallE n _ body _ => n :: binderNames body
+  | _ => []
+
+-- A binder name is exported only when it is one plain, non-hygienic name
+-- component; anonymous, hierarchical and macro-scoped names become "".
+def parameterName (n : Name) : String :=
+  match n with
+  | .str .anonymous s => if n.hasMacroScopes then "" else s
+  | _ => ""
+
+-- Source parameter names of the roots, one per parameter of the exported
+-- function, so that the Go emitters can use them for presentation.
+def exportParameters (roots : Array Name) (functions : Array Json) : CoreM Json := do
+  let mut entries := []
+  for root in roots do
+    let names := binderNames (← getConstInfo root).type
+    let some function := functions.find? fun f =>
+        (f.getObjValAs? String "name").toOption == some root.toString
+      | throwError "Root function not exported: {root}"
+    let .ok params := function.getObjValAs? (Array Json) "params"
+      | throwError "Invalid exported parameters: {root}"
+    unless params.size == names.length do
+      throwError "Root parameter name count mismatch: {root}"
+    entries := entries ++ [(root.toString, toJson (names.map parameterName))]
+  return obj entries
 
 structure FunctionShape where
   domains : List String
@@ -589,7 +619,7 @@ def exportProgramRoots (moduleName : String) (requested : Array Name) : CoreM Js
     let listType := obj [("name", str byteListKey), ("constructors", .arr #[nilCtor, consCtor])]
     let .arr original := exportedTypes | throwError "Invalid type inventory"
     exportedTypes := .arr (sortByName (original.push listType))
-  let api ← exportAPI exportedTypes
+  let api ← exportAPI exportedTypes (← exportParameters roots functions)
   return obj [("module", str moduleName), ("roots", toJson (roots.map Name.toString)),
     ("types", exportedTypes), ("api", api), ("functions", .arr (sortByName functions)),
     ("claims", .arr #[]), ("rewrites", rewrites), ("provenance", provenance)]

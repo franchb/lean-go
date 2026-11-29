@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strings"
 
 	"github.com/franchb/lean-go/internal/moduleir"
 )
@@ -55,6 +56,9 @@ type funcInfo struct {
 	elided   bool   // only the exported byte loop exists
 	callName string // name used by generated callers of the IR function
 	exported string // exported entry point for roots
+	// params are the Go parameter names of a root's exported forms (for a
+	// byte fold, of its wrapper); nil means v<id> (see assignParameters).
+	params []string
 }
 
 type model struct {
@@ -391,9 +395,9 @@ func (m *model) allocateNames() {
 	for _, name := range m.order {
 		info := m.types[name]
 		if m.prefix != "" {
-			info.goName = internal.allocateInternal(m.prefix + exportedName(name))
+			info.goName = internal.allocateInternal(m.prefix + ExportedName(name))
 		} else {
-			info.goName = exported.allocate(exportedName(name))
+			info.goName = exported.allocate(ExportedName(name))
 		}
 	}
 	type candidate struct {
@@ -415,7 +419,7 @@ func (m *model) allocateNames() {
 			for i := range c.Fields {
 				preferred := fmt.Sprintf("Field%d", i)
 				if len(source) == len(c.Fields) {
-					preferred = exportedName(source[i])
+					preferred = ExportedName(source[i])
 				}
 				info.fields[0] = append(info.fields[0], fieldNames.allocate(preferred))
 			}
@@ -435,7 +439,7 @@ func (m *model) allocateNames() {
 		sort.Slice(sorted, func(i, j int) bool { return sorted[i].Name < sorted[j].Name })
 		for _, c := range sorted {
 			i := m.ctors[c.Name].index
-			short := exportedName(c.Name)
+			short := ExportedName(c.Name)
 			info.isMethods[i] = methods.allocate("Is" + short)
 			if len(c.Fields) > 0 {
 				info.asMethods[i] = methods.allocate("As" + short)
@@ -451,7 +455,7 @@ func (m *model) allocateNames() {
 			info.nullaries = make([]string, n)
 			for i, c := range info.decl.Constructors {
 				if len(c.Fields) == 0 && i != info.zeroCtor {
-					info.nullaries[i] = internal.allocateInternal(base + exportedName(c.Name))
+					info.nullaries[i] = internal.allocateInternal(base + ExportedName(c.Name))
 				}
 			}
 		}
@@ -459,23 +463,40 @@ func (m *model) allocateNames() {
 	sort.Slice(ctors, func(i, j int) bool { return ctors[i].lean < ctors[j].lean })
 	for _, c := range ctors {
 		info := m.types[c.ref.typ]
-		info.ctorFuncs[c.ref.index] = exported.allocate(info.goName + exportedName(c.lean))
+		info.ctorFuncs[c.ref.index] = exported.allocate(info.goName + ExportedName(c.lean))
 	}
 	for _, root := range m.roots {
-		m.funcs[root].exported = exported.allocate(exportedName(root))
+		m.funcs[root].exported = exported.allocate(ExportedName(root))
 	}
 	for _, decl := range m.program.Functions {
 		f := m.funcs[decl.Name]
 		switch {
 		case m.prefix != "":
-			f.callName = internal.allocateInternal(m.prefix + exportedName(decl.Name))
+			f.callName = internal.allocateInternal(m.prefix + ExportedName(decl.Name))
 		case f.elided:
 		case f.root && !f.depth && f.fold == nil:
 			f.callName = f.exported
 		default:
-			f.callName = internal.allocateInternal(lowerFirst(exportedName(decl.Name)))
+			f.callName = internal.allocateInternal(lowerFirst(ExportedName(decl.Name)))
 		}
 	}
+	// Every name either allocator handed out, MaxDepth and ErrDepth are the
+	// package-level identifiers; the internal allocator also holds the
+	// reserved words it never hands out, which are not package-level names.
+	packageNames := map[string]bool{}
+	for name := range exported {
+		packageNames[name] = true
+	}
+	reserved := map[string]bool{}
+	for _, name := range strings.Fields(reservedInternal) {
+		reserved[name] = true
+	}
+	for name := range internal {
+		if !reserved[name] {
+			packageNames[name] = true
+		}
+	}
+	m.assignParameters(packageNames)
 }
 
 func (m *model) goType(lean string) string { return m.types[lean].goName }

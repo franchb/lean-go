@@ -93,7 +93,7 @@ func TestUInt64StrictDecode(t *testing.T) {
 		bytes.Replace(raw, []byte(`"name":"18446744073709551615"`), []byte(`"name":18446744073709551615`), 1),
 		bytes.Replace(raw, []byte(`"name":"18446744073709551615"`), []byte(`"name":"18446744073709551615","name":"0"`), 1),
 		bytes.Replace(raw, []byte(`"args":[]`), []byte(`"args":null`), 1),
-		bytes.Replace(raw, []byte(`,"api":{"records":{}}`), nil, 1),
+		bytes.Replace(raw, []byte(`,"api":{"parameters":{"Example.root":["",""]},"records":{}}`), nil, 1),
 	} {
 		if _, err := Decode(bytes.NewReader(bad)); err == nil {
 			t.Fatal("accepted invalid wide JSON", string(bad))

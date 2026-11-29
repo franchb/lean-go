@@ -28,7 +28,7 @@ func installFakeLean(t *testing.T) *fakeLean {
 	t.Helper()
 	f := &fakeLean{t: t, prefix: filepath.Join(t.TempDir(), "stdlib")}
 	f.program = map[string]any{"module": "Example", "roots": []string{"identity"}, "types": []any{}, "functions": []any{},
-		"claims": []any{}, "rewrites": []any{}, "provenance": []any{}, "api": map[string]any{"records": map[string]any{}}}
+		"claims": []any{}, "rewrites": []any{}, "provenance": []any{}, "api": map[string]any{"parameters": map[string]any{"identity": []any{}}, "records": map[string]any{}}}
 	oldRun, oldLook := run, lookPath
 	run = f.run
 	lookPath = func(name string) (string, bool) { return name, true }
@@ -259,10 +259,10 @@ func TestFreshIsolatedBuildAndMetadata(t *testing.T) {
 	}
 	var program map[string]any
 	json.Unmarshal(result.IR, &program)
-	if program["schema"] != "lean-go-ir/v24" || program["profile"] != "pure-module/v22" || len(arr(program["features"])) != 0 {
+	if program["schema"] != "lean-go-ir/v25" || program["profile"] != "pure-module/v22" || len(arr(program["features"])) != 0 {
 		t.Fatalf("identity %v %v %v", program["schema"], program["profile"], program["features"])
 	}
-	jsonEqual(t, program["api"], `{"records":{}}`)
+	jsonEqual(t, program["api"], `{"parameters":{"identity":[]},"records":{}}`)
 	jsonEqual(t, program["roots"], `["identity"]`)
 	if _, ok := program["root"]; ok {
 		t.Fatal("legacy root field present")
@@ -440,14 +440,14 @@ func TestMalformedAndDuplicateRootsFailBeforeProcesses(t *testing.T) {
 
 func TestProducerIdentityAndExactSelectionFields(t *testing.T) {
 	compiler, _ := SelectedCompiler()
-	common := `"module":"Example","types":[],"functions":[],"claims":[],"rewrites":[],"provenance":[],"api":{"records":{}}`
+	common := `"module":"Example","types":[],"functions":[],"claims":[],"rewrites":[],"provenance":[],"api":{"parameters":{},"records":{}}`
 	for _, roots := range [][]string{{"Example.a"}, {"Example.a", "Example.b"}} {
 		raw, _ := json.Marshal(roots)
 		program, err := completeProgram([]byte(`{`+common+`,"roots":`+string(raw)+`}`), "Example", roots, map[string]string{}, compiler)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if program.Values["schema"] != "lean-go-ir/v24" || program.Values["profile"] != "pure-module/v22" {
+		if program.Values["schema"] != "lean-go-ir/v25" || program.Values["profile"] != "pure-module/v22" {
 			t.Fatal("identity")
 		}
 		if _, ok := program.Values["root"]; ok {
