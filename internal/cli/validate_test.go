@@ -60,7 +60,12 @@ func TestValidateCommand(t *testing.T) {
 	validateFunc = func(opts pipeline.ValidateOptions) (*pipeline.ValidationResult, error) {
 		seen = opts
 		return &pipeline.ValidationResult{Report: &pipeline.ValidationReport{Status: "completed",
-			IRFileMatches: new(bool), Summary: pipeline.ReportSummary{Functions: 1, Proved: 1, Roots: 1, RootsProved: 1}}, ReportPath: "x.validation.json"}, nil
+			IRFileMatches: new(bool), Roots: []string{"M.r"},
+			Functions: []pipeline.ReportFunction{{Name: "M.r", Status: "proved", Theorem: "o"}},
+			Programs: []pipeline.ReportProgram{{Root: "M.r", Status: "proved", Theorem: "s", Witnesses: &pipeline.ReportWitnesses{
+				Status: pipeline.WitnessChecked, Fuel: 64, Cases: []pipeline.ReportWitnessCase{{Theorem: "w", Status: pipeline.WitnessChecked}}}}},
+			// The summary line is computed from the entries, not from this.
+			Summary: pipeline.ReportSummary{Functions: 9}}, ReportPath: "x.validation.json"}, nil
 	}
 	if code, _, _ := runMain("validate", "--source-dir", "s", "--module", "M"); code != 2 {
 		t.Fatal("missing --ir accepted")
@@ -76,7 +81,7 @@ func TestValidateCommand(t *testing.T) {
 	if seen.Validation.Mode != pipeline.ValidateReport || seen.Validation.MemoryMB != 2048 || seen.IR != "x.ir.json" || seen.Module != "M" {
 		t.Fatalf("%+v", seen)
 	}
-	if !strings.Contains(stdout, "1/1 functions proved, 1/1 roots established; report in x.validation.json") {
+	if !strings.Contains(stdout, "1/1 functions proved, 1/1 roots established, 1/1 roots witnessed; report in x.validation.json") {
 		t.Fatalf("%q", stdout)
 	}
 	if code, _, _ := runMain("validate", "--source-dir", "s", "--module", "M", "--root", "M.r", "--ir", "x.ir.json", "--validate", "require"); code != 0 || seen.Validation.Mode != pipeline.ValidateRequire {
@@ -100,10 +105,10 @@ func TestValidateHelpStatesTheCommandDefault(t *testing.T) {
 		t.Fatalf("%s --help has no --validate line:\n%s", command, stdout)
 		return ""
 	}
-	if got, want := optionLine("generate"), "--validate off|report|require translation-validate the export (default off); require fails unless everything is proved"; got != want {
+	if got, want := optionLine("generate"), "--validate off|report|require translation-validate the export (default off); require fails unless everything is proved and every root is witnessed"; got != want {
 		t.Errorf("generate: %q", got)
 	}
-	if got, want := optionLine("validate"), "--validate report|require report records what was proved (default); require also fails unless everything is proved"; got != want {
+	if got, want := optionLine("validate"), "--validate report|require report records what was proved (default); require also fails unless everything is proved and every root is witnessed"; got != want {
 		t.Errorf("validate: %q", got)
 	}
 	// The other validation options are the same list for both commands.
@@ -116,5 +121,23 @@ func TestValidateHelpStatesTheCommandDefault(t *testing.T) {
 	}
 	if strings.Contains(validate, "default off") {
 		t.Errorf("validate --help names a default the command does not have:\n%s", validate)
+	}
+}
+
+func TestPrintValidationListsWitnesses(t *testing.T) {
+	yes := true
+	report := &pipeline.ValidationReport{Status: pipeline.ValidationCompleted, IRFileMatches: &yes, Roots: []string{"M.f", "M.g"},
+		Programs: []pipeline.ReportProgram{
+			{Root: "M.f", Status: "proved", Witnesses: &pipeline.ReportWitnesses{Status: pipeline.WitnessNotAttempted, ReasonClass: "heartbeat_limit"}},
+			{Root: "M.g", Status: "proved", Witnesses: &pipeline.ReportWitnesses{Status: pipeline.WitnessFailed, ReasonClass: "returns_none"}},
+		},
+		Summary: pipeline.ReportSummary{Roots: 2, RootsProved: 2}}
+	var out strings.Builder
+	printValidation(&out, &pipeline.ValidationResult{Report: report, ReportPath: "r.json"})
+	want := "validation: 0/0 functions proved, 2/2 roots established, 0/2 roots witnessed; report in r.json\n" +
+		"  root M.f: witnesses not attempted: heartbeat limit\n" +
+		"  root M.g: witnesses failed: returns none\n"
+	if out.String() != want {
+		t.Fatalf("%q", out.String())
 	}
 }

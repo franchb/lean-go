@@ -20,10 +20,16 @@ lean-go doctor
 
 `go install` puts the binary in `$(go env GOBIN)`, or `$(go env GOPATH)/bin`
 when `GOBIN` is unset; `go build -o DIR/lean-go ./cmd/lean-go` writes it
-elsewhere. `lean-go version` prints the tool version (`0.1.0a15` in this
-checkout), the Go release that built it and the digest of its pipeline
-sources. `lean-go doctor` checks the Go release, Lean, Lake and the producer
-cache, and exits nonzero if a check fails.
+elsewhere. `lean-go version` prints the tool version, the Go release that
+built it and the digest of its pipeline sources. The version is the Go module
+tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`;
+between releases it is the latest release with `.dev` appended
+(`0.1.0-alpha.15.dev` in this checkout), which sorts after that release and
+before the next. When Go recorded a module version in
+the binary, that follows in parentheses: the tag after
+`go install ...@<tag>`, a pseudo-version after `go build` in a checkout.
+`lean-go doctor` checks the Go release, Lean, Lake and the producer cache, and
+exits nonzero if a check fails.
 
 A release tag that contains this command can be installed without a checkout:
 
@@ -157,7 +163,7 @@ program, that the IR agrees with the Lean source functions, using the
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved, and then publishes neither the package nor the IR |
+| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved and every established root is witnessed (`checked`), and then publishes neither the package nor the IR; there is no option to waive the witnesses |
 | `--validation-report FILE` | next to the IR: `X.ir.json` → `X.validation.json` | the deterministic report |
 | `--validation-diagnostics FILE` | not written | timings, heartbeat counts, full failure messages and the process attempts |
 | `--validate-memory-mb N` | 4096 | memory limit of the validation process, in MiB |
@@ -189,15 +195,24 @@ under the default cap (a whole program peaks at about 1.7 GB, most of it the
 imported environment); an obligation whose kernel check outgrows it is
 reported `failed: memory limit` instead of exhausting the machine.
 
-**Reports.** The report (`lean-go-validation/v2`) is deterministic: two runs on
+**Reports.** The report (`lean-go-validation/v3`) is deterministic: two runs on
 the same inputs and budgets write the same bytes. It records the module and
 roots, the SHA-256 of the IR it validated, the compiler, the budget, the
 digests of the validation library (`producer/LeanGo/Validate*` and the runner
 `tool/lean-go/validate`), and, per function, its kind, specification, status,
 reason class, theorem name and statement and axioms; per root, its status,
-call closure and the whole-program statements. Timings and heartbeat counts go
-only to the diagnostics file (`lean-go-validation-diagnostics/v1`). Validation
-files never enter the IR `inputs` or the manifest.
+call closure, the whole-program statements and its non-vacuity witnesses
+(`witnesses`: status, reason class, fuel and the theorem and statement of each
+case). Timings and heartbeat counts go only to the diagnostics file
+(`lean-go-validation-diagnostics/v1`). Validation files never enter the IR
+`inputs` or the manifest.
+
+The commands print one summary line, `validation: P/F functions proved, E/R
+roots established, W/R roots witnessed; report in FILE`, followed by one line
+per function or root that is not proved and per established root whose
+witnesses are not `checked` (once, with the reason). The counts are computed
+from the report's entries; a report whose recorded summary disagrees with
+them is rejected.
 
 **What is proved.** For each proved function, the kernel-checked statement
 `Callable.Rel Eq (evalBody (Spec.env spec) prog.F) spec_F`; for each
@@ -206,9 +221,21 @@ explicit form: whenever the IR program returns a value for encoded arguments,
 it is the encoding of the source function's result. Only the three standard
 axioms are accepted.
 
+**Non-vacuity witnesses.** For each established root, at most four fixed
+sample inputs built from its parameter types, at fuel 64, give the
+kernel-checked theorem `prog.run 64 "R" [encode c…] = some (encode (R c…))`.
+`checked` means the program returns on these inputs, nothing more. A root's
+witnesses are `checked` (every case returned), `failed` (the kernel showed
+that the program returns `none` on a generated input) or `not_attempted`
+with a reason class, for example `no_samples`, a budget, or a skip after the
+witness took the validation process down (the rerun skips it, as for an
+obligation). `require` fails unless every established root is `checked`;
+there is no option to waive this. `report` never fails.
+
 **What is not proved.** Termination and progress: a program that never
-returns satisfies the statement (partial correctness only). Which roots are
-exported is still the producer's choice.
+returns satisfies the statement (partial correctness only); the witnesses
+cover only their generated inputs. Which roots are exported is still the
+producer's choice.
 
 **What stays trusted.** The Lean kernel; the IR semantics in
 `producer/LeanGo/Validate` (that it describes what the Go printer implements);
@@ -344,7 +371,7 @@ package, and a rejected source that must leave the earlier package, IR and
 evidence unchanged. Both binaries then regenerate every standalone demo (clamp,
 flags, words, bytes, header, wire16, crc16, adler32, normalizer and clock) from
 a copy, compare package, IR and evidence bytes with the tracked ones, freshly
-check all 61 source claims against an independent inventory, test and run each
+check all 63 source claims against an independent inventory, test and run each
 copied consumer with Go alone and compare its output with the expected text,
 and check the two checked-frame composition claims against both component
 manifests. `--without-lean` restricts the run to the binaries, help, version

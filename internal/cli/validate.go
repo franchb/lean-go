@@ -28,7 +28,7 @@ func validationOptions(modes []string, help string) []option {
 
 func init() {
 	generateOptions = append(generateOptions, validationOptions(pipeline.ValidateModes,
-		"translation-validate the export (default off); require fails unless everything is proved")...)
+		"translation-validate the export (default off); require fails unless everything is proved and every root is witnessed")...)
 }
 
 func positive(p *parsed, name string) (int, error) {
@@ -92,7 +92,7 @@ var validateCommandOptions = append([]option{
 	{name: "diagnostics", values: 1, choices: []string{"text", "json"}, meta: "text|json", help: "failure report format (default text)"},
 	{name: "no-cache", help: "build the producer from scratch instead of using the cache"},
 }, validationOptions([]string{pipeline.ValidateReport, pipeline.ValidateRequire},
-	"report records what was proved (default); require also fails unless everything is proved")...)
+	"report records what was proved (default); require also fails unless everything is proved and every root is witnessed")...)
 
 const validateSummary = `Translation-validate an existing IR file against its Lean sources.
 

@@ -1,8 +1,9 @@
 # Check source proofs, generated Go and deployment
 
 Use the CLI and examples from the same checkout or release tag. This checkout
-prepares lean-go `0.1.0a15` with generator v20 and defaults to stable Lean
-4.36.0; its other supported compiler is 4.36.0-rc2.
+is lean-go `0.1.0-alpha.15.dev`, the development version after
+`v0.1.0-alpha.15`, with generator v20. It defaults to stable Lean 4.36.0; its
+other supported compiler is 4.36.0-rc2.
 [Alpha.15 release notes](releases/v0.1.0-alpha.15.md)
 
 This walkthrough checks fresh source theorems, generated artifacts and isolated
@@ -41,16 +42,16 @@ comparing the program's output with the expected text.
 | [Bytes](../examples/proofs/bytes) | 12 | 652 boundary, one-hot and seeded cases |
 | [Header](../examples/proofs/header) | 9 | All 262,144 valid headers plus rejection and limit cases |
 | [Wire16](../examples/proofs/wire16) | 13 | All 65,536 words and all 262,144 valid typed headers |
-| [Adler-32](../examples/proofs/adler32) | 2 | Empty and multi-block input, checksum agreement with `hash/adler32` and raw/typed resource boundaries |
+| [Adler-32](../examples/proofs/adler32) | 4 | Empty and multi-block input, checksum agreement with `hash/adler32` and raw/typed resource boundaries |
 | [CRC-16/XMODEM](../examples/proofs/crc16) | 2 | Every byte from nine boundary states, the published check value and chunked input |
 | [Normalizer](../examples/proofs/normalizer) | 2 | All 7,265 expressions up to depth two under nine valuations, 512 seeded deeper expressions and a 1,001-negation chain |
 | [Clock](../examples/proofs/clock) | 3 | 17 boundary and 1,024 seeded second counts, plus wrapping and error cases |
 
-Both binaries check all ten demos, freshly checking 61 source claims per
+Both binaries check all ten demos, freshly checking 63 source claims per
 binary, and the two composition claims of the
 [checksummed Wire16 frame](../examples/proofs/checkedframe): a v2 proof contract
 checks those two propositions once and binds them to both component manifests,
-for a total of 63 distinct source claims. Current regenerated manifests and
+for a total of 65 distinct source claims. Current regenerated manifests and
 proof evidence use generator v20 and the single IR schema `lean-go-ir/v24`.
 
 ## Reproduce a published tag
@@ -64,7 +65,12 @@ the [alpha.7 walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.7
 (three demos, 18 source claims). Alpha.4 remains paired with Lean 4.35.0; use
 its [tagged walkthrough](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.4/docs/release-candidate.md).
 Local candidate results do not establish a public tag's availability, module
-checksum or future workflow state.
+checksum or future workflow state. The proof check of these tags accepts a
+theorem that a hostile proof file added without the kernel, and it binds
+evidence to a generated package without regenerating it, so a hand-edited Go
+file with a re-hashed manifest passes ([status](../README.md#status)).
+Reproduce a tag to compare its artifacts, not to certify proofs you did not
+write or packages you did not generate.
 
 ## Run the complete source-to-Go check
 
@@ -81,7 +87,7 @@ and seeded cases with an independent integer model, including values above
 2^53 and `math.MaxUint64`.
 
 Success prints a JSON receipt with `"status": "passed"`,
-`"candidate": "0.1.0a15"`, tool identities (the Go release, the Lean version
+`"candidate": "0.1.0-alpha.15.dev"`, tool identities (the Go release, the Lean version
 and commit, and `lean_go_pipeline`, the digest of the pipeline sources),
 checked claims, source/proof/tool hashes, the generated manifest and IR hashes,
 the digest of the walkthrough's own source and the consumer case count. It
@@ -113,8 +119,10 @@ UInt64, quota and multi-root checks offline with only Go on `PATH`. It covers th
 existing root-module packages. On a tag, the "Installed CLI" workflow also
 installs the tagged command with `go install github.com/franchb/lean-go/cmd/lean-go@<tag>`
 and runs `go run ./cmd/lean-go-dev installed-cli --cli <binary> --expect-tag <tag>`
-on Linux and Windows. Those are configured coverage expectations, not claims
-that a future tag run passed. The public Go consumer test alone does not cover
+on Linux and Windows. That check fails unless the tagged tree's version is the
+tag without its `v`, so a development tree cannot pass as a release.
+Those are configured coverage expectations, not claims that a future tag run
+passed. The public Go consumer test alone does not cover
 every byte, bitwise or width conversion operation.
 
 To check the current checkout through a local module proxy, the candidate test
