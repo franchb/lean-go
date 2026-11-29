@@ -156,9 +156,10 @@ lean-go check-proofs \
 
 Add `--require-validation X.validation.json` to either command to make it
 fail unless a complete [translation-validation](research/translation-validation.md)
-report exists for exactly the IR in the manifest
-([rules](cli.md#require-the-validation-report)). Without it, the proof check
-says nothing about whether the IR was validated.
+report exists for exactly the IR in the manifest, and `--revalidate` to have
+that report reproduced by a fresh validation instead of read on trust
+([rules](cli.md#require-the-validation-report)). Without the first, the proof
+check says nothing about whether the IR was validated.
 
 Use the same lean-go checkout or release to regenerate artifacts and proof
 evidence; reproducing a published release requires that release's examples

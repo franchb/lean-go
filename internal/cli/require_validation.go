@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -9,7 +10,9 @@ import (
 	"reflect"
 	"sort"
 	"strings"
+	"time"
 
+	"github.com/franchb/lean-go/internal/leanversion"
 	"github.com/franchb/lean-go/internal/pipeline"
 )
 
@@ -27,8 +30,12 @@ import (
 // the contract's sources, so a report accepted here covers the program the
 // evidence is bound to.
 //
-// The report is read, not proved again. It must be the file this lean-go
-// writes: same schema, same validation library and runner.
+// Without --revalidate the report is read, not proved again: what is checked
+// is that the file is the report this lean-go writes for this IR, compiler
+// and budget, and that it is consistent and complete. A file made up to pass
+// those checks passes them. With --revalidate the validation is run again
+// and the report must equal its result byte for byte, so nothing in the file
+// is taken on trust.
 
 const (
 	maxManifestBytes = 4 * 1024 * 1024
@@ -37,11 +44,24 @@ const (
 
 // boundIR is the IR recorded in a manifest.
 type boundIR struct {
-	manifest  string
-	digest    string
-	module    string
-	roots     []string
-	functions []string
+	manifest string
+	// file is the IR as an IR file; digest is its SHA-256.
+	file                    []byte
+	digest                  string
+	module                  string
+	leanVersion, leanCommit string
+	roots                   []string
+	functions               []string
+}
+
+// acceptedReport is a report that passed the checks that need no Lean.
+type acceptedReport struct {
+	path string
+	data []byte
+	// irs are the bound IRs the report is about: one, or several when
+	// manifests record the same program (a metered and a native package).
+	irs    []*boundIR
+	counts pipeline.ReportSummary
 }
 
 func readBounded(path string, limit int64) ([]byte, error) {
@@ -108,8 +128,15 @@ func manifestIR(path string) (*boundIR, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %v", path, err)
 	}
-	ir := &boundIR{manifest: path, digest: pipeline.Digest(append(encoded, '\n'))}
+	ir := &boundIR{manifest: path, file: append(encoded, '\n')}
+	ir.digest = pipeline.Digest(ir.file)
 	if ir.module, ok = program.Values["module"].(string); !ok {
+		return nil, malformed
+	}
+	if ir.leanVersion, ok = program.Values["lean_version"].(string); !ok {
+		return nil, malformed
+	}
+	if ir.leanCommit, ok = program.Values["lean_commit"].(string); !ok {
 		return nil, malformed
 	}
 	if ir.roots, ok = stringList(program.Values["roots"]); !ok {
@@ -140,53 +167,147 @@ func sameSet(a, b []string) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// reportFor requires path to be a complete validation report, written by this
-// lean-go, of one of the bound IRs, and returns that IR and the report.
-func reportFor(path string, irs []*boundIR) (*boundIR, *pipeline.ValidationReport, error) {
-	data, err := readBounded(path, maxReportBytes)
-	if err != nil {
-		return nil, nil, err
+// defaultBudget is the budget of a validation run without --validate-* options.
+func defaultBudget() pipeline.ValidationBudget {
+	return pipeline.ValidationBudget{
+		Heartbeats: pipeline.DefaultValidateHeartbeats, TimeoutMs: pipeline.DefaultValidateTimeoutMs,
+		MemoryMB: pipeline.DefaultValidateMemoryMB, ProcessTimeoutMs: pipeline.DefaultValidateProcessTimeout.Milliseconds(),
 	}
-	report, err := pipeline.ParseValidationReport(data)
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: %v", path, err)
-	}
-	if !reflect.DeepEqual(report.Library, pipeline.ValidationInventory()) {
-		return nil, nil, fmt.Errorf("%s: written by another lean-go version (its validation library differs); validate again with this lean-go", path)
-	}
-	var ir *boundIR
-	var bound []string
-	for _, candidate := range irs {
-		bound = append(bound, candidate.digest)
-		if ir == nil && candidate.digest == report.IRSHA256 {
-			ir = candidate
+}
+
+// counted recomputes a report's summary from its entries, as the validation
+// runner computes it. The recorded summary is not used for anything else.
+func counted(report *pipeline.ValidationReport) pipeline.ReportSummary {
+	counts := pipeline.ReportSummary{Functions: len(report.Functions), Roots: len(report.Roots)}
+	for _, function := range report.Functions {
+		switch function.Status {
+		case "proved":
+			counts.Proved++
+		case "failed":
+			counts.Failed++
+		default:
+			counts.NotAttempted++
 		}
 	}
-	if ir == nil {
-		return nil, nil, fmt.Errorf("%s: validates another IR (ir_sha256 %s; the bound IR is %s); validate the IR this package was generated from",
-			path, report.IRSHA256, strings.Join(bound, " or "))
+	for _, program := range report.Programs {
+		if program.Status == "proved" {
+			counts.RootsProved++
+		}
+	}
+	return counts
+}
+
+func budgetWords(budget pipeline.ValidationBudget) string {
+	return fmt.Sprintf("%d thousand heartbeats, %d ms per obligation, %d MiB, %d ms per process",
+		budget.Heartbeats, budget.TimeoutMs, budget.MemoryMB, budget.ProcessTimeoutMs)
+}
+
+func countsLine(counts pipeline.ReportSummary) string {
+	return fmt.Sprintf("%d/%d functions proved, %d/%d roots established", counts.Proved, counts.Functions, counts.RootsProved, counts.Roots)
+}
+
+// consistent requires a report to be the kind of document the validation
+// runner writes for ir: the same compiler, exactly the IR's functions and
+// roots, a summary that follows from its entries, and a named theorem behind
+// everything it calls proved.
+func consistent(report *pipeline.ValidationReport, ir *boundIR) error {
+	if report.LeanVersion != ir.leanVersion || report.LeanCommit != ir.leanCommit {
+		return fmt.Errorf("validated with another Lean (%s %s) than the package was generated with (%s %s)",
+			report.LeanVersion, report.LeanCommit, ir.leanVersion, ir.leanCommit)
+	}
+	if !leanversion.Supported(report.LeanVersion, report.LeanCommit) {
+		return fmt.Errorf("validated with a Lean this lean-go does not admit (%s %s)", report.LeanVersion, report.LeanCommit)
 	}
 	if report.Module != ir.module || !sameSet(report.Roots, ir.roots) {
-		return nil, nil, fmt.Errorf("%s: its module or roots are not those of the IR in %s", path, ir.manifest)
+		return fmt.Errorf("its module or roots are not those of the IR in %s", ir.manifest)
 	}
 	listed := make(map[string]bool, len(report.Functions))
 	for _, function := range report.Functions {
+		if listed[function.Name] {
+			return fmt.Errorf("lists function %s twice", function.Name)
+		}
 		listed[function.Name] = true
+		if function.Status == "proved" && function.Theorem == "" {
+			return fmt.Errorf("function %s is proved but names no theorem", function.Name)
+		}
 	}
 	for _, name := range ir.functions {
 		if !listed[name] {
-			return nil, nil, fmt.Errorf("%s: does not account for IR function %s", path, name)
+			return fmt.Errorf("does not account for IR function %s", name)
 		}
 	}
-	if unproved := report.Unproved(); len(unproved) > 0 {
-		return nil, nil, fmt.Errorf("%s: not fully proved (%s): %s", path, report.SummaryLine(), strings.Join(unproved, "; "))
+	if len(listed) != len(ir.functions) {
+		return fmt.Errorf("lists %d functions, the IR has %d", len(listed), len(ir.functions))
 	}
-	return ir, report, nil
+	roots := make(map[string]bool, len(ir.roots))
+	for _, root := range ir.roots {
+		roots[root] = true
+	}
+	seen := make(map[string]bool, len(report.Programs))
+	for _, program := range report.Programs {
+		if !roots[program.Root] || seen[program.Root] {
+			return fmt.Errorf("has an entry for %s, which is not a root of the IR or is listed twice", program.Root)
+		}
+		seen[program.Root] = true
+		if program.Status == "proved" && (program.Theorem == "" || program.PrefixedTheorem == "" || program.ExplicitTheorem == "") {
+			return fmt.Errorf("root %s is established but names no theorem", program.Root)
+		}
+	}
+	// The counts this command prints and decides by, one by one.
+	if counts, recorded := counted(report), report.Summary; recorded.Functions != counts.Functions || recorded.Proved != counts.Proved ||
+		recorded.Failed != counts.Failed || recorded.NotAttempted != counts.NotAttempted ||
+		recorded.Roots != counts.Roots || recorded.RootsProved != counts.RootsProved {
+		return errors.New("summary does not match its functions and programs")
+	}
+	return nil
+}
+
+// reportFor requires path to be a complete, consistent validation report,
+// written by this lean-go under budget, of one of the bound IRs.
+func reportFor(path string, irs []*boundIR, budget pipeline.ValidationBudget) (*acceptedReport, error) {
+	data, err := readBounded(path, maxReportBytes)
+	if err != nil {
+		return nil, err
+	}
+	report, err := pipeline.ParseValidationReport(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %v", path, err)
+	}
+	if !reflect.DeepEqual(report.Library, pipeline.ValidationInventory()) {
+		return nil, fmt.Errorf("%s: written by another lean-go version (its validation library differs); validate again with this lean-go", path)
+	}
+	var matching []*boundIR
+	var bound []string
+	for _, candidate := range irs {
+		bound = append(bound, candidate.digest)
+		if candidate.digest == report.IRSHA256 {
+			matching = append(matching, candidate)
+		}
+	}
+	if len(matching) == 0 {
+		return nil, fmt.Errorf("%s: validates another IR (ir_sha256 %s; the bound IR is %s); validate the IR this package was generated from",
+			path, report.IRSHA256, strings.Join(bound, " or "))
+	}
+	// Manifests with one digest record one program, byte for byte, so the
+	// first stands for all of them here.
+	if err := consistent(report, matching[0]); err != nil {
+		return nil, fmt.Errorf("%s: %v", path, err)
+	}
+	if report.Budget != budget {
+		return nil, fmt.Errorf("%s: produced under another validation budget (%s) than this command expects (%s); "+
+			"validate under the expected budget, or name the report's with the --validate-* options",
+			path, budgetWords(report.Budget), budgetWords(budget))
+	}
+	counts := counted(report)
+	if unproved := report.Unproved(); len(unproved) > 0 {
+		return nil, fmt.Errorf("%s: not fully proved (%s): %s", path, countsLine(counts), strings.Join(unproved, "; "))
+	}
+	return &acceptedReport{path: path, data: data, irs: matching, counts: counts}, nil
 }
 
 // requireValidation requires every report to be accepted by reportFor and
-// every manifest's IR to have a report. It returns one line per report.
-func requireValidation(manifests, reports []string) ([]string, error) {
+// every manifest's IR to have a report.
+func requireValidation(manifests, reports []string, budget pipeline.ValidationBudget) ([]*acceptedReport, error) {
 	if len(manifests) == 0 {
 		return nil, errors.New("no manifest to require a validation report for")
 	}
@@ -199,19 +320,83 @@ func requireValidation(manifests, reports []string) ([]string, error) {
 		irs[i] = ir
 	}
 	covered := map[string]bool{}
-	var lines []string
+	var accepted []*acceptedReport
 	for _, path := range reports {
-		ir, report, err := reportFor(path, irs)
+		report, err := reportFor(path, irs, budget)
 		if err != nil {
 			return nil, err
 		}
-		covered[ir.digest] = true
-		lines = append(lines, fmt.Sprintf("%s covers the IR of module %s: %s.", path, ir.module, strings.TrimPrefix(report.SummaryLine(), "validation: ")))
+		covered[report.irs[0].digest] = true
+		accepted = append(accepted, report)
 	}
 	for _, ir := range irs {
 		if !covered[ir.digest] {
 			return nil, fmt.Errorf("%s: no validation report given for its IR (ir_sha256 %s)", ir.manifest, ir.digest)
 		}
 	}
-	return lines, nil
+	return accepted, nil
+}
+
+// revalidate runs the validation again for an accepted report, from the
+// sources of every contract entry bound to its IR, and requires each result
+// to be the report, byte for byte. The budget is the caller's, never the
+// report's.
+func revalidate(report *acceptedReport, contracts map[string]*pipeline.Contract, budget pipeline.ValidationBudget) error {
+	done := map[string]bool{}
+	for _, ir := range report.irs {
+		contract := contracts[ir.manifest]
+		if contract == nil {
+			return fmt.Errorf("%s: the contract binds no sources to %s", report.path, ir.manifest)
+		}
+		// Manifests of one program usually share their contract entry too.
+		key := strings.Join(append([]string{contract.SourceDir, contract.Module}, contract.Roots...), "\x00")
+		if done[key] {
+			continue
+		}
+		done[key] = true
+		if err := revalidateFrom(report, ir, contract, budget); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func revalidateFrom(report *acceptedReport, ir *boundIR, contract *pipeline.Contract, budget pipeline.ValidationBudget) error {
+	directory, err := os.MkdirTemp("", "lean-go-revalidate-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(directory)
+	if directory, err = filepath.EvalSymlinks(directory); err != nil {
+		return err
+	}
+	file := filepath.Join(directory, "program.ir.json")
+	if err := os.WriteFile(file, ir.file, 0o644); err != nil {
+		return err
+	}
+	// The validation exports the sources again and refuses an IR file that
+	// is not that export, so the report is compared with a validation of the
+	// program these sources mean, not of whatever the manifest records.
+	result, err := validateFunc(pipeline.ValidateOptions{
+		SourceDir: contract.SourceDir, Module: contract.Module, Roots: contract.Roots, IR: file,
+		Validation: pipeline.ValidationOptions{
+			Mode: pipeline.ValidateReport, Report: filepath.Join(directory, "program.validation.json"),
+			Heartbeats: budget.Heartbeats, TimeoutMs: budget.TimeoutMs, MemoryMB: budget.MemoryMB,
+			ProcessTimeout: time.Duration(budget.ProcessTimeoutMs) * time.Millisecond,
+		},
+		Cache: cacheFor(false),
+	})
+	if err != nil {
+		// The IR file is a private copy; its name means nothing to the caller.
+		return fmt.Errorf("%s: revalidation failed: %s", report.path, strings.ReplaceAll(err.Error(), file, "the program in "+ir.manifest))
+	}
+	if result == nil || !bytes.Equal(result.ReportJSON, report.data) {
+		fresh := "no report"
+		if result != nil && result.Report != nil {
+			fresh = countsLine(counted(result.Report))
+		}
+		return fmt.Errorf("%s: differs from a fresh validation of the same IR (fresh: %s); it is not the report this lean-go writes for these sources",
+			report.path, fresh)
+	}
+	return nil
 }

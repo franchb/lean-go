@@ -128,13 +128,18 @@ lean-go generate --source-dir source --module Clamp --root Clamp.clamp \
   --out clampnative --ir-output clamp.ir.json --validate require
 lean-go check-proofs --contract proof-contract.json \
   --manifest clampnative/manifest.json --evidence native-proof-evidence.json \
-  --require-validation clamp.validation.json
+  --require-validation clamp.validation.json --revalidate
 ```
 
-With `--require-validation`, `check-proofs` also fails unless the report was
-written by this lean-go for exactly the IR recorded in the manifest and shows
-every function proved and every root established. This is the gate to run in
-CI. The report is read, not proved again, so produce it in the same job
+With `--require-validation`, `check-proofs` also fails unless the report is
+the one this lean-go writes for exactly the IR recorded in the manifest, with
+the compiler of the package and under the default budget, and lists every
+function proved and every root established. On its own that checks where a
+report comes from and what it says, not its proofs: the file is read, and a
+file written by hand to satisfy the checks satisfies them. `--revalidate`
+closes this. It validates again from the contract's sources and requires the
+report to equal the result byte for byte, so nothing in the file is taken on
+trust. Run both in CI
 ([details](docs/cli.md#require-the-validation-report)).
 
 ## What it supports today

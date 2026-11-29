@@ -331,7 +331,7 @@ lean-go generate --source-dir source --module Clamp --root Clamp.clamp \
   --out clampnative --ir-output clamp.ir.json --validate require
 lean-go check-proofs --contract proof-contract.json \
   --manifest clampnative/manifest.json --evidence native-proof-evidence.json \
-  --require-validation clamp.validation.json
+  --require-validation clamp.validation.json --revalidate
 ```
 
 `check-proofs` then also fails, before it builds any proof and without writing
@@ -344,8 +344,22 @@ evidence, unless the report
   IR whole, as `program`; in the encoding of an IR file its SHA-256 is the
   report's `ir_sha256`. The manifest's own `ir_sha256` digests another
   encoding of the same program and is not the value to compare;
-- names the module and the roots of that IR and lists every one of its
-  functions;
+- names the compiler the package was generated with (`lean_version` and
+  `lean_commit` of the manifest's program), which must be one this lean-go
+  admits;
+- names the module and the roots of that IR, lists each of its functions
+  once and no other, and has no entry for anything that is not one of its
+  roots;
+- names a theorem for every function it calls proved and for every root it
+  calls established;
+- has a `summary` that equals the counts of its own entries. The counts the
+  command prints, on success and in a refusal, are counted from the entries;
+- records the validation budget this command expects: the default one, or
+  the one named here with `--validate-heartbeats`, `--validate-timeout-ms`,
+  `--validate-memory-mb` and `--validate-process-timeout`, which take the
+  values they take for [`validate`](#translation-validation). The expected
+  budget never comes from the report, so a report produced under other
+  limits needs the same options here;
 - is complete: the run completed, the validated program is the exported IR,
   every function is proved and every root is established.
 
@@ -354,11 +368,23 @@ repeat the option: every component's IR needs a report, and every report must
 belong to a component. A metered and a native package of one IR share its
 report.
 
-The report is read, not proved again, so the option is as good as the file:
-produce the report in the same job, with `generate --validate require` or
-`lean-go validate`, and do not take one from an untrusted source. What links
-the report to the sources is the proof check itself, which requires the
-manifest's program to be a fresh export of the contract's sources.
+**These checks read the report. They do not prove anything again.** They
+establish where a report comes from and what it says: a file written by hand
+to satisfy the list above satisfies it, whether or not a validation ever ran.
+Without `--revalidate` the option is therefore as good as the file. That is
+enough when the same job produced the report a step earlier, with
+`generate --validate require` or `lean-go validate`; it is not enough for a
+report that was committed, downloaded or handed over.
+
+`--revalidate` takes nothing in the file on trust. For every report it runs
+the validation again in a private directory: the sources named by the
+contract are exported, the export must be the manifest's program byte for
+byte, and that program is validated under the expected budget. The given file
+must then equal the fresh report byte for byte. Anything else is refused,
+another theorem name and another encoding of the same contents included, and
+the refusal gives the counts of the fresh validation. It costs one validation
+per report and needs Lean, as the proof check does. Use it in release CI and
+wherever the report was not produced by the job that checks it.
 
 ## Verify an installation
 
