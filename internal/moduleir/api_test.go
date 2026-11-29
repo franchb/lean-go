@@ -218,3 +218,32 @@ func TestPreviousSchemaReported(t *testing.T) {
 		t.Fatalf("got %v, want %q", err, want)
 	}
 }
+
+// With several invalid entries the error names the first in key order, every
+// time, not the one map iteration happens to reach first.
+func TestAPIParametersErrorIsDeterministic(t *testing.T) {
+	want := `api.parameters has entry "Example.a", which is not a root`
+	for range 200 {
+		p := parametersProgram()
+		p.API.Parameters["Example.z"] = []string{}
+		p.API.Parameters["Example.a"] = []string{}
+		p.API.Parameters["Example.m"] = []string{"x"}
+		if err := Validate(p); err == nil || err.Error() != want {
+			t.Fatalf("got %v, want %q", err, want)
+		}
+	}
+}
+
+// The same holds for api.records.
+func TestAPIRecordsErrorIsDeterministic(t *testing.T) {
+	want := `api record "Example.A" requires a known single-constructor type`
+	for range 200 {
+		p := apiProgram()
+		p.API.Records["Example.Z"] = []string{}
+		p.API.Records["Example.A"] = []string{}
+		p.API.Records["Example.M"] = []string{}
+		if err := Validate(p); err == nil || err.Error() != want {
+			t.Fatalf("got %v, want %q", err, want)
+		}
+	}
+}

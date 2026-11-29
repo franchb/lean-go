@@ -2,6 +2,7 @@ package moduleir
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 )
 
@@ -37,7 +38,8 @@ func (v *validator) validateAPI(p *Program) error {
 	if p.API == nil || p.API.Records == nil || len(p.API.Records) > MaxTypes {
 		return fmt.Errorf("invalid api.records map")
 	}
-	for name, fields := range p.API.Records {
+	for _, name := range slices.Sorted(maps.Keys(p.API.Records)) {
+		fields := p.API.Records[name]
 		constructors, exists := v.types[name]
 		if !exists || len(constructors) != 1 {
 			return fmt.Errorf("api record %q requires a known single-constructor type", name)
@@ -66,7 +68,7 @@ func (v *validator) validateParameters(p *Program) error {
 		return fmt.Errorf("invalid api.parameters map")
 	}
 	roots := RootNames(p)
-	for name := range p.API.Parameters {
+	for _, name := range slices.Sorted(maps.Keys(p.API.Parameters)) {
 		if !slices.Contains(roots, name) {
 			return fmt.Errorf("api.parameters has entry %q, which is not a root", name)
 		}
