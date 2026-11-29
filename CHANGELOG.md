@@ -6,6 +6,21 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
+## Unreleased
+
+Changes on the development branch since `v0.1.0-alpha.16`.
+
+**Fixes**
+
+- Native generation, and the native code embedded in metered packages, no
+  longer hang when a helper function or a recursive root has a Lean name
+  whose last component is `v` or `n`, or when two such functions end in `j`.
+  The allocator of unexported Go names looped forever on them, because every
+  numbered form of these names (`v2`, `n3`, ...) is reserved for locals of
+  generated function bodies. Such a function is now named with an `fn`
+  prefix (`fnv`, `fnv2`, ...). Every name the allocator returned before is
+  unchanged.
+
 ## v0.1.0-alpha.16 (2026-11-29)
 
 One Go command replaces the Python tool, native Go becomes the default

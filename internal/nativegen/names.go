@@ -103,6 +103,13 @@ func (a allocator) allocateInternal(preferred string) string {
 	if localPattern.MatchString(preferred) {
 		preferred = "fn" + preferred
 	}
+	// When preferred is taken and every suffixed form of it matches
+	// localPattern (preferred is v, n, j or f<digits>_), no suffix can
+	// succeed: use the fn prefix, whose suffixed forms never match. Whenever
+	// the search below ended without this, it still returns the same name.
+	if a[preferred] && localPattern.MatchString(preferred+"2") {
+		preferred = "fn" + preferred
+	}
 	name := preferred
 	for suffix := 2; a[name] || localPattern.MatchString(name); suffix++ {
 		name = fmt.Sprintf("%s%d", preferred, suffix)
