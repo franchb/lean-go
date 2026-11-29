@@ -22,6 +22,16 @@ Changes on the development branch since `v0.1.0-alpha.15`.
   an explicit proof, so the kernel no longer has to recheck those steps by
   reducing fixed-width arithmetic; this took the DNS header's `word1` and `serialize`
   obligations from beyond the 4096 MiB cap to well under a second each.
+- Translation validation also checks that each established root returns.
+  Partial correctness alone is satisfied by a program that never returns. On
+  at most four fixed sample inputs and with fuel 64, the kernel computes
+  that the IR program returns a value, which with the root's theorem gives
+  `prog.run 64 "R" [encode c…] = some (encode (R c…))`. `checked` means the
+  program returns on these inputs, nothing more. `--validate require` fails
+  unless every established root's witnesses are `checked`; there is no option
+  to waive that. Reports use schema `lean-go-validation/v3` (`witnesses` per
+  root, `roots_witnessed` in the summary, checked against the entries when a
+  report is read).
 - Proof evidence can be bound to native packages through their manifests
   (`"generated_mode": "native"`).
 - `check-proofs` no longer trusts the theorems it finds in the built proof
@@ -126,6 +136,12 @@ Changes on the development branch since `v0.1.0-alpha.15`.
   exhaustive and fuzz tests, and three planted bugs that the harness finds
   and shrinks. The models are tracked artifacts. See
   [docs/oracle-testing.md](docs/oracle-testing.md).
+- The [Adler-32 example](examples/proofs/adler32) proves two claims about
+  the exported `checksum`, which had none: for a state with both sums below
+  65521 it is `high * 65536 + low`, and from the standard seed the checksum
+  of any list of chunks is the value RFC 1950 stores for the reference sums
+  of their concatenation. This is the root the oracle example compares
+  against. The ten demos carry 63 claims.
 
 **Install and tool**
 
@@ -134,6 +150,12 @@ Changes on the development branch since `v0.1.0-alpha.15`.
   `regenerate`, `doctor` and `version`. The Lean producer is embedded in the
   binary and its compiled form is kept in a content-addressed cache. See
   [docs/cli.md](docs/cli.md).
+- `lean-go version` and the walkthrough receipt give the version in SemVer
+  form, the Go module tag without its `v`: `0.1.0-alpha.15.dev` on the
+  development branch, where earlier trees printed the PEP 440 spelling
+  `0.1.0a15`. A development version (the latest release with `.dev` appended)
+  sorts between that release and the next, has no release tag, and is refused
+  by the tag check of `lean-go-dev installed-cli --expect-tag`.
 - The repository no longer contains Python. The `lean-go-tools` wheel and its
   `lean-go` command, `scripts/` (the wrappers, verifiers and test suites),
   `pyproject.toml` and `uv.lock` are removed, and CI no longer installs uv or
