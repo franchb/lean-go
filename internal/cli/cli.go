@@ -231,6 +231,73 @@ var proofOptions = []option{
 	{name: "component-manifest", values: 2, repeat: true, meta: "NAME PATH", help: "bind a v2 component by name; repeat once per component"},
 	{name: "output", values: 1, meta: "FILE", help: "write freshly checked evidence"},
 	{name: "evidence", values: 1, meta: "FILE", help: "freshly verify existing evidence"},
+	{name: "require-validation", values: 1, repeat: true, meta: "REPORT", help: "also require a complete validation report of each bound manifest's IR; repeat for a composition"},
+	{name: "revalidate", help: "with --require-validation: validate again and require each report to equal the result byte for byte"},
+	{name: "validate-memory-mb", values: 1, meta: "N", help: fmt.Sprintf("with --require-validation: memory limit the report must record, in MiB (default %d)", pipeline.DefaultValidateMemoryMB)},
+	{name: "validate-heartbeats", values: 1, meta: "N", help: fmt.Sprintf("with --require-validation: heartbeats per obligation the report must record, in thousands (default %d)", pipeline.DefaultValidateHeartbeats)},
+	{name: "validate-timeout-ms", values: 1, meta: "N", help: fmt.Sprintf("with --require-validation: limit per obligation the report must record (default %d)", pipeline.DefaultValidateTimeoutMs)},
+	{name: "validate-process-timeout", values: 1, meta: "SECONDS", help: fmt.Sprintf("with --require-validation: limit of one validation process the report must record (default %d)", int(pipeline.DefaultValidateProcessTimeout.Seconds()))},
+}
+
+// proofBudget is the validation budget a required report must record, and
+// the budget --revalidate runs under: the default budget unless options say
+// otherwise. It never comes from the report.
+func proofBudget(p *parsed) (pipeline.ValidationBudget, error) {
+	budget := defaultBudget()
+	for name, field := range map[string]*int{"validate-memory-mb": &budget.MemoryMB, "validate-heartbeats": &budget.Heartbeats, "validate-timeout-ms": &budget.TimeoutMs} {
+		value, err := positive(p, name)
+		if err != nil {
+			return budget, err
+		}
+		if value != 0 {
+			*field = value
+		}
+	}
+	seconds, err := positive(p, "validate-process-timeout")
+	if err != nil {
+		return budget, err
+	}
+	if seconds != 0 {
+		budget.ProcessTimeoutMs = int64(seconds) * 1000
+	}
+	return budget, nil
+}
+
+// boundManifests lists the manifests the command binds, and boundContracts
+// the contract entry that names the sources, module and roots of each, in
+// the same order.
+func boundManifests(p *parsed) []string {
+	if !p.has("component-manifest") {
+		return []string{p.one("manifest")}
+	}
+	var manifests []string
+	for _, component := range p.pairs("component-manifest") {
+		manifests = append(manifests, component[1])
+	}
+	return manifests
+}
+
+func boundContracts(p *parsed) ([]*pipeline.Contract, error) {
+	if !p.has("component-manifest") {
+		contract, err := pipeline.LoadContract(p.one("contract"))
+		if err != nil {
+			return nil, err
+		}
+		return []*pipeline.Contract{contract}, nil
+	}
+	composition, err := pipeline.LoadComposition(p.one("contract"))
+	if err != nil {
+		return nil, err
+	}
+	var contracts []*pipeline.Contract
+	for _, component := range p.pairs("component-manifest") {
+		contract, ok := composition.Components[component[0]]
+		if !ok {
+			return nil, fmt.Errorf("the composition contract has no component %s", component[0])
+		}
+		contracts = append(contracts, contract)
+	}
+	return contracts, nil
 }
 
 const proofSummary = "Check source-proof contracts freshly and bind evidence to generated Go."
@@ -251,8 +318,42 @@ func checkProofs(args []string, stdout, stderr io.Writer) int {
 			err = errors.New("one of the arguments --output --evidence is required, and they are exclusive")
 		}
 	}
+	var budget pipeline.ValidationBudget
+	if err == nil {
+		if !p.has("require-validation") {
+			for _, name := range []string{"revalidate", "validate-memory-mb", "validate-heartbeats", "validate-timeout-ms", "validate-process-timeout"} {
+				if p.has(name) {
+					err = fmt.Errorf("--%s requires --require-validation", name)
+					break
+				}
+			}
+		}
+		if err == nil {
+			budget, err = proofBudget(p)
+		}
+	}
 	if err != nil {
 		return usageFailure(stderr, "check-proofs", proofSummary, proofOptions, err)
+	}
+	// The reports are checked first, so that a missing or incomplete one costs
+	// no proof build and writes no evidence. What they are compared with, the
+	// program in each manifest, is confirmed by the proof check that follows.
+	var accepted []*acceptedReport
+	if p.has("require-validation") {
+		if accepted, err = requireValidation(boundManifests(p), p.all("require-validation"), budget); err == nil && p.has("revalidate") {
+			var contracts []*pipeline.Contract
+			if contracts, err = boundContracts(p); err == nil {
+				for _, report := range accepted {
+					if err = revalidate(report, contracts, budget); err != nil {
+						break
+					}
+				}
+			}
+		}
+		if err != nil {
+			fmt.Fprintf(stderr, "validation requirement failed: %v\n", err)
+			return 1
+		}
 	}
 	summary, err := checkProofsFunc(pipeline.CheckProofsOptions{
 		Contract: p.one("contract"), Manifest: p.one("manifest"), ComponentManifests: p.pairs("component-manifest"),
@@ -263,6 +364,13 @@ func checkProofs(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	fmt.Fprintln(stdout, summary)
+	for _, report := range accepted {
+		line := fmt.Sprintf("%s covers the IR of module %s: %s.", report.path, report.irs[0].module, countsLine(report.counts))
+		if p.has("revalidate") {
+			line += " A fresh validation gives the same report."
+		}
+		fmt.Fprintln(stdout, line)
+	}
 	return 0
 }
 
