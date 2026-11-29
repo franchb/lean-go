@@ -2,9 +2,9 @@
 
 A proof contract lets a Lean library use the same checked-evidence workflow as
 the [quota library](quota.md). The development checker accepts metered
-packages (manifest `lean-go-manifest/v24`) and [native](native-mode.md)
-packages (manifest `lean-go-native-manifest/v1`, the default output of
-`lean-go generate`) whose program uses IR `lean-go-ir/v24` and profile
+packages (manifest `lean-go-manifest/v25`) and [native](native-mode.md)
+packages (manifest `lean-go-native-manifest/v2`, the default output of
+`lean-go generate`) whose program uses IR `lean-go-ir/v25` and profile
 `pure-module/v22`, with one or more roots in its `roots` array.
 Manifests from earlier releases are rejected; regenerate them with the current
 tool. Use the CLI and examples from the same tag to reproduce a release's proof

@@ -59,9 +59,10 @@ produced with different compilers, and the default compiler to reproduce the
 tracked examples. Later compiler versions need explicit
 [compatibility qualification](compiler-compatibility.md).
 
-This checkout accepts only `lean-go-ir/v24` IR and `lean-go-manifest/v24`
-manifests from generator v20; regenerate artifacts of earlier versions with
-it. Pair generated artifacts with the same checkout and toolchain when
+This checkout accepts only `lean-go-ir/v25` IR, `lean-go-manifest/v25`
+manifests from generator v20 and `lean-go-native-manifest/v2` manifests from
+native generator `lean-go-nativegen/v3`; regenerate artifacts of earlier
+versions with it. Pair generated artifacts with the same checkout and toolchain when
 reproducing their hashes, and record the commit and the source and tool hashes
 when sharing results: the version string alone is not proof of publication or
 byte identity.

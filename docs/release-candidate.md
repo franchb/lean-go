@@ -52,7 +52,7 @@ binary, and the two composition claims of the
 [checksummed Wire16 frame](../examples/proofs/checkedframe): a v2 proof contract
 checks those two propositions once and binds them to both component manifests,
 for a total of 65 distinct source claims. Current regenerated manifests and
-proof evidence use generator v20 and the single IR schema `lean-go-ir/v24`.
+proof evidence use generator v20 and the single IR schema `lean-go-ir/v25`.
 
 ## Reproduce a published tag
 

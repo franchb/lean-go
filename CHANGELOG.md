@@ -10,6 +10,34 @@ same tag or commit.
 
 Changes on the development branch since `v0.1.0-alpha.16`.
 
+**Breaking**
+
+- Native packages and wire-format adapters use Go names. Exported names write
+  initialisms in upper case, as https://go.dev/wiki/CodeReviewComments#initialisms
+  asks, using the union of golint's `commonInitialisms` and the default of
+  staticcheck's `initialisms` option (check ST1003): the Lean field `id` is
+  the Go field `ID`, `userId` is `UserID`. The DNS example's `Header.Id` is
+  now `Header.ID`; it is the only name of a tracked package that changes.
+  Root parameters take their Lean binder names
+  (`func Clamp(value uint64, limit uint64) uint64` instead of
+  `func Clamp(v1 uint64, v2 uint64) uint64`); a binder Go cannot use gets a
+  trailing underscore (`byte_`) or keeps the numbered name `v<N>`. Godoc
+  shows the new names. The rules, and what is not renamed (helper and
+  constructor parameters, native code inside metered packages, the metered
+  API), are in [native mode](docs/native-mode.md#names).
+- To upgrade, regenerate every IR file and generated package with this
+  version, and rename `Id`-style fields and identifiers in code that uses a
+  native package or a wire-format adapter (`h.Id` becomes `h.ID`). Callers
+  pass arguments by position, so parameter names need no change.
+- Module IR is `lean-go-ir/v25` and metered manifests are
+  `lean-go-manifest/v25`: the IR's `api` object has a new `parameters` entry
+  with the binder names of every root (`""` for an anonymous or hygienic
+  binder). IR and manifests of earlier schemas are rejected with an
+  "unsupported ... schema" error that names the schema found.
+- Native manifests are `lean-go-native-manifest/v2` from
+  `lean-go-nativegen/v3`; `go_api.functions` lists each root's Go parameter
+  names under `params`. `check-proofs` rejects native manifests of v1.
+
 **Fixes**
 
 - Native generation, and the native code embedded in metered packages, no
