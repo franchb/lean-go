@@ -145,9 +145,9 @@ witnessed` and writes `counter.validation.json` next to the IR. The proved
 statement is partial correctness: whenever the IR program returns a value, it
 is the encoding of `Example.increment`'s result. "Witnessed" means that on a
 few sample inputs the kernel also checked that the program does return a
-value. `--validate require` fails, and
-publishes nothing, unless everything is proved. The Go printer and the Go
-compiler remain trusted; see the [CLI guide](cli.md#translation-validation).
+value. `--validate require` fails, and publishes nothing, unless everything
+is proved and every root is witnessed. The Go printer and the Go compiler
+remain trusted; see the [CLI guide](cli.md#translation-validation).
 
 ## Prove properties and bind them to the package
 

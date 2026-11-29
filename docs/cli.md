@@ -157,7 +157,7 @@ program, that the IR agrees with the Lean source functions, using the
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved and no root's witnesses failed, and then publishes neither the package nor the IR |
+| `--validate off\|report\|require` | `off` | `report` records the result and never fails because of an unproved obligation; `require` fails (stage `validation`, code `validation_failed`) after writing the report unless every function and every root is proved and every established root is witnessed (`checked`), and then publishes neither the package nor the IR; there is no option to waive the witnesses |
 | `--validation-report FILE` | next to the IR: `X.ir.json` → `X.validation.json` | the deterministic report |
 | `--validation-diagnostics FILE` | not written | timings, heartbeat counts, full failure messages and the process attempts |
 | `--validate-memory-mb N` | 4096 | memory limit of the validation process, in MiB |
@@ -202,8 +202,10 @@ case). Timings and heartbeat counts go only to the diagnostics file
 
 The commands print one summary line, `validation: P/F functions proved, E/R
 roots established, W/R roots witnessed; report in FILE`, followed by one line
-per function or root that is not proved, per root whose witnesses failed, and
-per established root whose witnesses were not attempted (with the reason).
+per function or root that is not proved and per established root whose
+witnesses are not `checked` (once, with the reason). The counts are computed
+from the report's entries; a report whose recorded summary disagrees with
+them is rejected.
 
 **What is proved.** For each proved function, the kernel-checked statement
 `Callable.Rel Eq (evalBody (Spec.env spec) prog.F) spec_F`; for each
@@ -212,15 +214,16 @@ explicit form: whenever the IR program returns a value for encoded arguments,
 it is the encoding of the source function's result. Only the three standard
 axioms are accepted.
 
-**Non-vacuity witnesses.** For each established root, a few concrete inputs
-built from its parameter types (at most four cases, fuel 64) give the
+**Non-vacuity witnesses.** For each established root, at most four fixed
+sample inputs built from its parameter types, at fuel 64, give the
 kernel-checked theorem `prog.run 64 "R" [encode c…] = some (encode (R c…))`.
-A root's witnesses are `checked` (every case returned), `failed` (the kernel
-showed that the program returns `none` on a generated input; `require` fails)
-or `not_attempted` with a reason class, for example `root_not_proved`,
-`no_samples` or a budget (`require` does not fail; the summary line counts
-it). A witness that kills the validation process is skipped in a rerun, as an
-obligation is.
+`checked` means the program returns on these inputs, nothing more. A root's
+witnesses are `checked` (every case returned), `failed` (the kernel showed
+that the program returns `none` on a generated input) or `not_attempted`
+with a reason class, for example `no_samples`, a budget, or a skip after the
+witness took the validation process down (the rerun skips it, as for an
+obligation). `require` fails unless every established root is `checked`;
+there is no option to waive this. `report` never fails.
 
 **What is not proved.** Termination and progress: a program that never
 returns satisfies the statement (partial correctness only); the witnesses

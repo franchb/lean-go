@@ -355,8 +355,10 @@ type ValidationResult struct {
 }
 
 // Unproved lists, in report order, every function and root that is not proved,
-// with its reason ("M.f: failed: memory limit"). A run that did
-// not complete or whose IR check failed is listed as well.
+// with its reason ("M.f: failed: memory limit"), and every established root
+// whose witnesses are not checked, once ("root M.f: witnesses not attempted:
+// heartbeat limit"). A run that did not complete or whose IR check failed is
+// listed as well.
 func (r *ValidationReport) Unproved() []string {
 	var out []string
 	if r.Status != ValidationCompleted {
@@ -388,8 +390,8 @@ func (r *ValidationReport) Unproved() []string {
 			}
 			out = append(out, line)
 		}
-		if p.Witnesses != nil && p.Witnesses.Status == WitnessFailed {
-			out = append(out, "root "+p.Root+": witnesses failed: "+reasonWords(p.Witnesses.ReasonClass))
+		if p.Status == "proved" && !WitnessesChecked(p.Witnesses) {
+			out = append(out, "root "+p.Root+": "+witnessWords(p.Witnesses))
 		}
 	}
 	// A root without a program entry is not established, whatever else the
@@ -405,41 +407,77 @@ func (r *ValidationReport) Unproved() []string {
 	return out
 }
 
-// Complete reports whether every function and every root is proved and no
-// root's witnesses failed. Witnesses that were not attempted do not make a
-// report incomplete; Unwitnessed lists them.
+// Complete reports whether every function and every root is proved and every
+// established root's witnesses are checked. There is no way to waive the
+// witnesses: a root whose witnesses failed or were not attempted, for
+// whatever reason, makes the report incomplete.
 func (r *ValidationReport) Complete() bool { return len(r.Unproved()) == 0 }
 
-// Unwitnessed lists, in report order, the established roots whose witnesses
-// were not attempted, with the reason ("root M.f: witnesses not attempted:
-// heartbeat limit"). Roots that are not established are listed by Unproved.
-func (r *ValidationReport) Unwitnessed() []string {
-	if r.Status != ValidationCompleted {
-		return nil
+// WitnessesChecked reports whether witnesses are checked: status "checked",
+// at least one case, and every case checked.
+func WitnessesChecked(w *ReportWitnesses) bool {
+	if w == nil || w.Status != WitnessChecked || len(w.Cases) == 0 {
+		return false
 	}
-	var out []string
-	for _, p := range r.Programs {
-		if p.Status != "proved" {
-			continue
-		}
-		switch {
-		case p.Witnesses == nil:
-			out = append(out, "root "+p.Root+": witnesses not attempted: "+reasonWords(ReasonNotReported))
-		case p.Witnesses.Status == WitnessNotAttempted:
-			out = append(out, "root "+p.Root+": witnesses not attempted: "+reasonWords(p.Witnesses.ReasonClass))
+	for _, c := range w.Cases {
+		if c.Status != WitnessChecked {
+			return false
 		}
 	}
-	return out
+	return true
 }
 
-// SummaryLine is the one-line result printed by the commands.
+// witnessWords describes witnesses that are not checked ("witnesses not
+// attempted: heartbeat limit").
+func witnessWords(w *ReportWitnesses) string {
+	switch {
+	case w == nil:
+		return "witnesses not attempted: " + reasonWords(ReasonNotReported)
+	case w.Status == WitnessChecked:
+		return "witnesses not checked: no cases, or a case not checked"
+	}
+	line := "witnesses " + strings.ReplaceAll(w.Status, "_", " ")
+	if w.ReasonClass != "" {
+		line += ": " + reasonWords(w.ReasonClass)
+	}
+	return line
+}
+
+// Recount computes the summary from the report's functions, programs and
+// roots. The recorded summary is not trusted: SummaryLine uses Recount, and
+// ParseValidationReport rejects a report whose summary differs from it.
+func (r *ValidationReport) Recount() ReportSummary {
+	s := ReportSummary{Functions: len(r.Functions), Roots: len(r.Roots)}
+	for _, f := range r.Functions {
+		switch f.Status {
+		case "proved":
+			s.Proved++
+		case "failed":
+			s.Failed++
+		default:
+			s.NotAttempted++
+		}
+	}
+	for _, p := range r.Programs {
+		if p.Status == "proved" {
+			s.RootsProved++
+		}
+		if WitnessesChecked(p.Witnesses) {
+			s.RootsWitnessed++
+		}
+	}
+	return s
+}
+
+// SummaryLine is the one-line result printed by the commands, computed from
+// the report's entries (Recount), not read from its summary.
 func (r *ValidationReport) SummaryLine() string {
 	if r.Status != ValidationCompleted {
 		return fmt.Sprintf("validation %s (%s)", r.Status, reasonWords(r.ReasonClass))
 	}
+	s := r.Recount()
 	return fmt.Sprintf("validation: %d/%d functions proved, %d/%d roots established, %d/%d roots witnessed",
-		r.Summary.Proved, r.Summary.Functions, r.Summary.RootsProved, r.Summary.Roots,
-		r.Summary.RootsWitnessed, r.Summary.Roots)
+		s.Proved, s.Functions, s.RootsProved, s.Roots, s.RootsWitnessed, s.Roots)
 }
 
 // ParseValidationReport reads a tracked report.
@@ -456,10 +494,26 @@ func ParseValidationReport(data []byte) (*ValidationReport, error) {
 	if r.Schema != ValidationSchema {
 		return nil, exportErrorf("unsupported validation report schema %q", r.Schema)
 	}
+	for _, f := range r.Functions {
+		if f.Status == "proved" && f.Theorem == "" {
+			return nil, exportErrorf("invalid validation report: function %s is proved but names no theorem", f.Name)
+		}
+	}
 	for _, p := range r.Programs {
 		if p.Witnesses == nil {
 			return nil, exportErrorf("invalid validation report: root %s has no witnesses entry", p.Root)
 		}
+		if p.Status == "proved" && (p.Theorem == "" || p.ExplicitTheorem == "" || p.PrefixedTheorem == "") {
+			return nil, exportErrorf("invalid validation report: root %s is established but names no theorem", p.Root)
+		}
+		for _, c := range p.Witnesses.Cases {
+			if c.Status != WitnessNotAttempted && c.Theorem == "" {
+				return nil, exportErrorf("invalid validation report: a %s witness of root %s names no theorem", c.Status, p.Root)
+			}
+		}
+	}
+	if r.Summary != r.Recount() {
+		return nil, exportError("invalid validation report: summary does not match its functions and programs")
 	}
 	return &r, nil
 }
@@ -532,6 +586,9 @@ func splitReport(raw *rawValidationReport, in reportInputs) (*ValidationReport, 
 		report.Status = ValidationProcessFailed
 		report.ReasonClass = in.processClass
 		diagnostics.Reason = in.processReason
+		// The summary follows from the entries here too, so that the report
+		// is one ParseValidationReport reads back.
+		report.Summary = report.Recount()
 		return report, diagnostics
 	}
 	report.Status = raw.Status
@@ -575,14 +632,6 @@ func splitReport(raw *rawValidationReport, in reportInputs) (*ValidationReport, 
 		})
 		diagnostics.Functions = append(diagnostics.Functions, DiagnosticFunction{
 			Name: f.Name, Status: status, Reason: reason, TimeMs: f.TimeMs, Heartbeats: f.Heartbeats})
-		switch status {
-		case "proved":
-			report.Summary.Proved++
-		case "failed":
-			report.Summary.Failed++
-		default:
-			report.Summary.NotAttempted++
-		}
 	}
 	// The command is expected to report every IR function and every root.
 	// The runner does not take that on trust: whatever a completed report
@@ -601,24 +650,18 @@ func splitReport(raw *rawValidationReport, in reportInputs) (*ValidationReport, 
 				Name: name, Params: []string{}, Status: "not_attempted", ReasonClass: ReasonNotReported, Axioms: []string{}})
 			diagnostics.Functions = append(diagnostics.Functions, DiagnosticFunction{
 				Name: name, Status: "not_attempted", Reason: "the validation command did not report this function"})
-			report.Summary.NotAttempted++
 		}
 	}
-	report.Summary.Functions = len(report.Functions)
 	for _, p := range raw.Programs {
 		program := ReportProgram{Root: p.Root, Closure: nonNil(p.Closure), Status: p.Status}
 		witnesses, programDiagnostics := splitWitnesses(p, in.killedWitnesses)
 		program.Witnesses = witnesses
-		if witnesses.Status == WitnessChecked {
-			report.Summary.RootsWitnessed++
-		}
 		switch p.Status {
 		case "proved":
 			axioms := append([]string(nil), p.Axioms...)
 			sort.Strings(axioms)
 			program.PrefixedTheorem, program.Theorem, program.Statement = p.PrefixedTheorem, p.Theorem, p.Statement
 			program.ExplicitTheorem, program.ExplicitStatement, program.Axioms = p.ExplicitTheorem, p.ExplicitStatement, nonNil(axioms)
-			report.Summary.RootsProved++
 		case "not_established":
 			program.Missing = nonNil(p.Missing)
 			program.ReasonClass = reasonMissingFunctions
@@ -647,7 +690,7 @@ func splitReport(raw *rawValidationReport, in reportInputs) (*ValidationReport, 
 				Root: root, Reason: "the validation command did not report this root"})
 		}
 	}
-	report.Summary.Roots = len(in.roots)
+	report.Summary = report.Recount()
 	return report, diagnostics
 }
 

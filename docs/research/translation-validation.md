@@ -273,8 +273,8 @@ in the same environment, after the export command. Steps:
 6. **Non-vacuity witnesses** for every root whose explicit theorem is proved
    (below).
 7. **Report** (below). With `strict`, any function not proved, an IR file
-   mismatch, or a root whose witnesses are `failed` is an error after the
-   report is written.
+   mismatch, or a root whose witnesses are not `checked` (including a root
+   that is not established) is an error after the report is written.
 
 `N` defaults to `LeanGo.Validated` (users cannot declare `LeanGo.*`; their
 sources cannot import the library either, so no user-supplied `Encode`
@@ -284,7 +284,8 @@ instance can interfere).
 
 The explicit theorem is satisfied by a program that never returns. For every
 root `R` whose explicit theorem is proved, the command therefore adds, for a
-few concrete inputs `c` and the fixed fuel `F = 64`,
+few concrete inputs `c` (at most four fixed samples) and the fixed fuel
+`F = 64`,
 
 ```lean
 N.witness_k_j : N.prog.run 64 "R" [encode c₁, …, encode cₘ] = some (encode (R c₁ … cₘ))
@@ -325,8 +326,14 @@ N.witness_k_j : N.prog.run 64 "R" [encode c₁, …, encode cₘ] = some (encode
   `DnsHeader.parse`) succeed with fuel 9 (`Adler32.update` already with 7),
   so 64 leaves a wide margin; a larger fuel costs nothing measurable. Every
   generated case of every tracked root returns within 64 (§9).
+* **What `checked` means.** The program returns on these at most four fixed
+  sample inputs within fuel 64, and the result is the encoding of the source
+  function's result there. Nothing more: it says nothing about other inputs,
+  other fuels or termination in general. Its purpose is to rule out that the
+  explicit theorem holds only because the program never returns.
 * **Outcome per root.** `checked`: every case returned `some` and its theorem
-  was added. `failed`: the kernel rejected the `isSome = true` check and
+  was added (at least one case; every case checked). `failed`: the kernel
+  rejected the `isSome = true` check and
   accepted `(N.prog.run 64 "R" [encode c…]).isSome = false`, added as
   `N.nonwitness_k_j`: the program returns `none` on a generated input within
   the fuel. `not_attempted` with a reason: the root is not proved
@@ -334,14 +341,20 @@ N.witness_k_j : N.prog.run 64 "R" [encode c₁, …, encode cₘ] = some (encode
   exhausted a budget (`heartbeat_limit`, `obligation_time_limit`,
   `memory_limit`; the remaining cases are then not attempted), the witnesses
   were skipped after a process limit, or the command did not report them
-  (`not_reported`). Every root of the report carries one of the three.
+  (`not_reported`). Every root of the report carries one of the three. Only
+  `checked` passes `--validate require` (§11) and `strict`; there is no
+  option to waive the witnesses of a root.
 * **Example.** `validation/Examples/Vacuous.lean` has a hand-written IR
   function that calls itself and returns the result. Its obligation, its
   `PreFixed` fact and its explicit theorem all prove (vacuously);
   `#lean_go_witnesses`, which runs the same witness step on a hand-written
   program, reports it `failed` with the kernel-checked
   `(prog.run 64 "Examples.Vacuous.spin" [encode 0]).isSome = false`, and the
-  build fails if it does not.
+  build fails if it does not. `validation/Examples/ZeroOnly.lean` has a
+  function that returns its argument when it is 0 and otherwise calls itself:
+  its witnesses are `failed`, with the case for input 0 `checked`
+  (`witness_0_0`) and the case for input 1 refuted (`nonwitness_0_1`); the
+  build names both theorems.
 
 ### Report
 
@@ -597,7 +610,7 @@ alone before reading it as a verdict.
    a declared axiom. It covers the library, the command's meta code, the
    examples and — through `Examples/Command.lean`, which runs the command with
    `strict` inside the build — everything the command adds, the witness
-   theorems included (2878 declarations, with `Examples/Vacuous.lean`). In an extraction, the command applies the same check to
+   theorems included (2900 declarations, with `Examples/Vacuous.lean` and `Examples/ZeroOnly.lean`). In an extraction, the command applies the same check to
    every theorem it adds before reporting it as proved.
 2. The semantics (`Value`, `Prim.eval`, `Code.eval`, `Program.run`,
    `Value.hasType`): it must describe what the Go printer implements.
@@ -644,16 +657,21 @@ Implemented as follows.
   runner (`tool/lean-go/validate`: the `validate_*.go` sources, which are
   excluded from the pipeline digest because they cannot change the IR).
   `report` mode never fails on an unproved obligation; `require` fails after
-  writing the report when a function or root is not proved or a root's
-  witnesses are `failed`. Witnesses that are `not_attempted` do not fail
-  `require`; they are counted in the summary line ("…, k/n roots
-  witnessed") and listed below it.
+  writing the report unless every function and root is proved and every
+  established root is witnessed (`checked`, at least one case, every case
+  checked). Witnesses that `failed` or were `not_attempted` for any reason,
+  including a skip after a process limit, fail `require`; there is no option
+  to waive that. Each such root is listed once below the summary line, with
+  its reason. The summary line ("…, k/n roots witnessed") is computed from
+  the report's entries, and a report whose recorded `summary` differs from
+  them, or in which a proved function, an established root or a checked
+  witness names no theorem, is rejected when read.
 
 ## 12. Limits and open items
 
 * Partial correctness only (§4). The witnesses show, per root, that the
-  hypothesis of the explicit theorem holds on a few generated inputs; they
-  are not a termination proof for other inputs.
+  program returns on at most four fixed sample inputs at fuel 64; they are not
+  a termination proof for any other input or fuel.
 * Primitives outside the unsigned matrix (signed integers being added to
   `Primitives.lean`) are rejected by the loader until `Prim.lean` and the
   semantics are extended; the command then reports `load_failed`.

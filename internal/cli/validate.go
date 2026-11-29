@@ -13,7 +13,7 @@ import (
 // Translation validation options, shared by "generate --validate" and the
 // standalone "validate" command.
 var validationOptions = []option{
-	{name: "validate", values: 1, choices: pipeline.ValidateModes, meta: "off|report|require", help: "translation-validate the export (default off); require fails unless everything is proved"},
+	{name: "validate", values: 1, choices: pipeline.ValidateModes, meta: "off|report|require", help: "translation-validate the export (default off); require fails unless everything is proved and every root is witnessed"},
 	{name: "validation-report", values: 1, meta: "FILE", help: "tracked validation report (default: next to the IR, X.ir.json -> X.validation.json)"},
 	{name: "validation-diagnostics", values: 1, meta: "FILE", help: "also write untracked timings and full failure messages"},
 	{name: "validate-memory-mb", values: 1, meta: "N", help: fmt.Sprintf("memory limit of the validation process in MiB (default %d)", pipeline.DefaultValidateMemoryMB)},
@@ -75,9 +75,6 @@ func printValidation(stdout io.Writer, result *pipeline.ValidationResult) {
 	}
 	fmt.Fprintf(stdout, "%s; report in %s\n", result.Report.SummaryLine(), result.ReportPath)
 	for _, line := range result.Report.Unproved() {
-		fmt.Fprintf(stdout, "  %s\n", line)
-	}
-	for _, line := range result.Report.Unwitnessed() {
 		fmt.Fprintf(stdout, "  %s\n", line)
 	}
 }

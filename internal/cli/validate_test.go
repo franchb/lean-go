@@ -60,7 +60,12 @@ func TestValidateCommand(t *testing.T) {
 	validateFunc = func(opts pipeline.ValidateOptions) (*pipeline.ValidationResult, error) {
 		seen = opts
 		return &pipeline.ValidationResult{Report: &pipeline.ValidationReport{Status: "completed",
-			IRFileMatches: new(bool), Summary: pipeline.ReportSummary{Functions: 1, Proved: 1, Roots: 1, RootsProved: 1, RootsWitnessed: 1}}, ReportPath: "x.validation.json"}, nil
+			IRFileMatches: new(bool), Roots: []string{"M.r"},
+			Functions: []pipeline.ReportFunction{{Name: "M.r", Status: "proved", Theorem: "o"}},
+			Programs: []pipeline.ReportProgram{{Root: "M.r", Status: "proved", Theorem: "s", Witnesses: &pipeline.ReportWitnesses{
+				Status: pipeline.WitnessChecked, Fuel: 64, Cases: []pipeline.ReportWitnessCase{{Theorem: "w", Status: pipeline.WitnessChecked}}}}},
+			// The summary line is computed from the entries, not from this.
+			Summary: pipeline.ReportSummary{Functions: 9}}, ReportPath: "x.validation.json"}, nil
 	}
 	if code, _, _ := runMain("validate", "--source-dir", "s", "--module", "M"); code != 2 {
 		t.Fatal("missing --ir accepted")
@@ -97,8 +102,8 @@ func TestPrintValidationListsWitnesses(t *testing.T) {
 	var out strings.Builder
 	printValidation(&out, &pipeline.ValidationResult{Report: report, ReportPath: "r.json"})
 	want := "validation: 0/0 functions proved, 2/2 roots established, 0/2 roots witnessed; report in r.json\n" +
-		"  root M.g: witnesses failed: returns none\n" +
-		"  root M.f: witnesses not attempted: heartbeat limit\n"
+		"  root M.f: witnesses not attempted: heartbeat limit\n" +
+		"  root M.g: witnesses failed: returns none\n"
 	if out.String() != want {
 		t.Fatalf("%q", out.String())
 	}

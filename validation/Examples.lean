@@ -10,5 +10,6 @@ import Examples.Records
 import Examples.Reduced
 import Examples.Joins
 import Examples.Vacuous
+import Examples.ZeroOnly
 import Examples.Command
 import Examples.AxiomCheck

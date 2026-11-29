@@ -55,7 +55,7 @@ func TestRequireProvesSmallExamples(t *testing.T) {
 					t.Fatal(err)
 				}
 				if !parsed.Complete() || parsed.IRSHA256 != Digest(result.IR) || parsed.Summary.Roots != len(e.roots) ||
-					parsed.Summary.RootsWitnessed != len(e.roots) || len(parsed.Unwitnessed()) != 0 {
+					parsed.Summary.RootsWitnessed != len(e.roots) {
 					t.Fatalf("%v", parsed.Unproved())
 				}
 				if !strings.Contains(readText(t, filepath.Join(out, "diagnostics.json")), `"time_ms"`) {

@@ -50,7 +50,8 @@ run in the environment where the producer exported the roots. The command
    computing that the run returns; a run that returns `none` makes the
    root's witnesses `failed`;
 7. writes a JSON report. Nothing here fails the command unless `strict` is
-   given and some function is not proved or some root's witnesses failed.
+   given and some function is not proved or some root's witnesses are not
+   `checked` (a root that is not established has no checked witnesses).
 
 Generated declarations live under `LeanGo.Validated` (and the derived
 instances under the source types' namespaces). The specifications of
@@ -1114,8 +1115,11 @@ def irFileMatches (path : String) (json : Json) : IO (Option Bool) := do
     let bad := reports.filter (·.status != "proved")
     unless bad.isEmpty && fileMatches != some false do
       throwError "lean_go_validate: unproved obligations: {bad.map (·.ir.name)}"
-    let failedRoots := (roots.zip witnessed).filter (·.2.status == "failed")
-    unless failedRoots.isEmpty do
-      throwError "lean_go_validate: witnesses failed (the program returns none) for {failedRoots.map (·.1)}"
+    -- Every root must be established and witnessed: `checked` with at least
+    -- one case, every case checked.
+    let unwitnessed := (roots.zip witnessed).filter fun (_, w) =>
+      !(w.status == "checked" && !w.items.isEmpty && w.items.all (·.status == "checked"))
+    unless unwitnessed.isEmpty do
+      throwError "lean_go_validate: roots not witnessed: {unwitnessed.toList.map fun (r, w) => s!"{r} ({w.status}: {w.reason})"}"
 
 end LeanGo.Validate.Command

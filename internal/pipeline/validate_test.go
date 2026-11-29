@@ -251,9 +251,6 @@ func TestReportSplitIsDeterministic(t *testing.T) {
 	if g := parsed.Programs[1].Witnesses; g.Status != WitnessNotAttempted || g.ReasonClass != ReasonRootNotProved {
 		t.Fatalf("witnesses of an unproved root %+v", g)
 	}
-	if len(parsed.Unwitnessed()) != 0 {
-		t.Fatalf("a root that is not established is listed as unwitnessed: %v", parsed.Unwitnessed())
-	}
 	if parsed.SummaryLine() != "validation: 2/3 functions proved, 1/2 roots established, 1/2 roots witnessed" {
 		t.Fatal(parsed.SummaryLine())
 	}
@@ -284,6 +281,32 @@ func TestProcessFailureReport(t *testing.T) {
 	}
 	if report.Complete() || report.SummaryLine() != "validation process_failed (memory limit)" {
 		t.Fatal(report.SummaryLine())
+	}
+}
+
+// Whatever the runner writes, the commands read back: a run that produced no
+// report and a run that stopped before its obligations have a summary that
+// follows from their (empty) entries like any other.
+func TestEveryReportTheRunnerWritesIsReadBack(t *testing.T) {
+	stopped := &rawValidationReport{Module: "M", Roots: []string{"M.f", "M.g"}, Status: "export_failed", Reason: "the module does not build"}
+	for name, raw := range map[string]*rawValidationReport{"no report": nil, "stopped early": stopped, "completed": sampleRaw()} {
+		in := sampleInputs()
+		if raw == nil {
+			in.processReason, in.processClass = "validation process wrote no report", ReasonProcessFailed
+		}
+		report, diagnostics := splitReport(raw, in)
+		result, err := encodeValidation(report, diagnostics)
+		if err != nil {
+			t.Fatal(err)
+		}
+		parsed, err := ParseValidationReport(result.ReportJSON)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if parsed.Summary != report.Recount() || parsed.Summary.Roots != 2 || parsed.SummaryLine() != report.SummaryLine() {
+			t.Errorf("%s: %+v", name, parsed.Summary)
+		}
 	}
 }
 
@@ -540,8 +563,8 @@ func TestCompletedReportMustCoverEveryFunctionAndRoot(t *testing.T) {
 			Module: "M", Roots: []string{"M.f", "M.g"}, Status: "completed", IRFileMatches: &yes,
 			Functions: []rawFunction{proved("M.f"), proved("M.g"), proved("M.h")},
 			Programs: []rawProgram{
-				{Root: "M.f", Closure: []string{"M.f", "M.h"}, Status: "proved", Theorem: "t0"},
-				{Root: "M.g", Closure: []string{"M.g"}, Status: "proved", Theorem: "t1"},
+				{Root: "M.f", Closure: []string{"M.f", "M.h"}, Status: "proved", Theorem: "t0", Witnesses: checkedWitnesses("M.f")},
+				{Root: "M.g", Closure: []string{"M.g"}, Status: "proved", Theorem: "t1", Witnesses: checkedWitnesses("M.g")},
 			},
 		}
 	}
@@ -609,22 +632,37 @@ func witnessReport(w *rawWitnesses) (*ValidationReport, *ValidationDiagnostics) 
 	raw := &rawValidationReport{
 		Module: "M", Roots: []string{"M.f"}, Status: "completed", IRFileMatches: &yes,
 		Functions: []rawFunction{proved("M.f")},
-		Programs:  []rawProgram{{Root: "M.f", Closure: []string{"M.f"}, Status: "proved", Theorem: "t", Witnesses: w}},
+		Programs:  []rawProgram{{Root: "M.f", Closure: []string{"M.f"}, Status: "proved", Theorem: "t", PrefixedTheorem: "p", ExplicitTheorem: "e", Witnesses: w}},
 	}
 	in := sampleInputs()
 	in.roots, in.killed, in.functions = []string{"M.f"}, nil, []string{"M.f"}
 	return splitReport(raw, in)
 }
 
-// A failed witness fails the gate; a witness that was not attempted does not,
-// but is listed and counted.
-func TestWitnessStatusesAndTheGate(t *testing.T) {
-	report, _ := witnessReport(checkedWitnesses("M.f"))
-	if !report.Complete() || report.Summary.RootsWitnessed != 1 || len(report.Unwitnessed()) != 0 ||
-		report.SummaryLine() != "validation: 1/1 functions proved, 1/1 roots established, 1/1 roots witnessed" {
-		t.Fatalf("%v %v %q", report.Unproved(), report.Unwitnessed(), report.SummaryLine())
+// requireFails reports whether --validate require rejects the report.
+func requireFails(t *testing.T, report *ValidationReport, diagnostics *ValidationDiagnostics) error {
+	t.Helper()
+	result, err := encodeValidation(report, diagnostics)
+	if err != nil {
+		t.Fatal(err)
 	}
+	return requireValidation(&ValidationOptions{Mode: ValidateRequire, Report: filepath.Join(t.TempDir(), "r.json")}, result)
+}
 
+// Checked witnesses pass the gate.
+func TestCheckedWitnessesAreComplete(t *testing.T) {
+	report, diagnostics := witnessReport(checkedWitnesses("M.f"))
+	if !report.Complete() || report.Summary.RootsWitnessed != 1 ||
+		report.SummaryLine() != "validation: 1/1 functions proved, 1/1 roots established, 1/1 roots witnessed" {
+		t.Fatalf("%v %q", report.Unproved(), report.SummaryLine())
+	}
+	if err := requireFails(t, report, diagnostics); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A failed witness fails the gate, and the root is listed once.
+func TestFailedWitnessIsIncomplete(t *testing.T) {
 	refuted := "LeanGo.Validated.nonwitness_0_0"
 	failed := &rawWitnesses{Status: "failed", Reason: "the program returns none within fuel 64 on case 0", Fuel: 64, Cases: []rawWitnessCase{
 		{Theorem: &refuted, Statement: "(LeanGo.Validated.prog.run 64 \"M.f\" [encode 0]).isSome = false", Status: "failed",
@@ -647,51 +685,118 @@ func TestWitnessStatusesAndTheGate(t *testing.T) {
 	if diagnostics.Programs[0].WitnessReason == "" || diagnostics.Programs[0].WitnessCases[1].Reason != "wall-clock budget exhausted" {
 		t.Fatalf("%+v", diagnostics.Programs[0])
 	}
-	result, err := encodeValidation(witnessReport(failed))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := requireValidation(&ValidationOptions{Mode: ValidateRequire, Report: filepath.Join(t.TempDir(), "r.json")}, result); err == nil ||
-		!strings.Contains(err.Error(), "witnesses failed") {
+	if err := requireFails(t, report, diagnostics); err == nil || !strings.Contains(err.Error(), "root M.f: witnesses failed") {
 		t.Fatalf("require accepted a failed witness: %v", err)
 	}
+}
 
-	budget := &rawWitnesses{Status: "not_attempted", Reason: "heartbeat budget exhausted", Fuel: 64, Cases: []rawWitnessCase{
-		{Statement: "…", Status: "not_attempted", Reason: "heartbeat budget exhausted"},
-		{Statement: "…", Status: "not_attempted", Reason: "not attempted after an earlier case exhausted its budget"},
-	}}
-	report, _ = witnessReport(budget)
-	if !report.Complete() || report.Programs[0].Witnesses.ReasonClass != ReasonHeartbeats ||
-		report.Programs[0].Witnesses.Cases[1].ReasonClass != ReasonSkipped {
-		t.Fatalf("%v %+v", report.Unproved(), report.Programs[0].Witnesses)
+// Witnesses that were not attempted fail the gate whatever the reason: the
+// root is listed once, with the reason class, and there is no waiver.
+func TestNotAttemptedWitnessesAreIncomplete(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		w    *rawWitnesses
+		line string
+	}{
+		{"heartbeat_limit", &rawWitnesses{Status: "not_attempted", Reason: "heartbeat budget exhausted", Fuel: 64, Cases: []rawWitnessCase{
+			{Statement: "…", Status: "not_attempted", Reason: "heartbeat budget exhausted"},
+			{Statement: "…", Status: "not_attempted", Reason: "not attempted after an earlier case exhausted its budget"},
+		}}, "root M.f: witnesses not attempted: heartbeat limit"},
+		{"no_samples", &rawWitnesses{Status: "not_attempted", Reason: "no sample inputs for parameter type Nat", Fuel: 64, Cases: []rawWitnessCase{}},
+			"root M.f: witnesses not attempted: no samples"},
+		{"not_reported", nil, "root M.f: witnesses not attempted: not reported"},
+		{"checked_without_cases", &rawWitnesses{Status: "checked", Fuel: 64}, "root M.f: witnesses not attempted: other"},
+		{"checked_with_unchecked_case", &rawWitnesses{Status: "checked", Fuel: 64, Cases: []rawWitnessCase{{Status: "not_attempted"}}},
+			"root M.f: witnesses not attempted: other"},
+		{"unknown_status", &rawWitnesses{Status: "bogus"}, "root M.f: witnesses not attempted: other"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			report, diagnostics := witnessReport(tc.w)
+			if report.Programs[0].Witnesses.Status != WitnessNotAttempted || report.Summary.RootsWitnessed != 0 {
+				t.Fatalf("%+v", report.Programs[0].Witnesses)
+			}
+			if report.Complete() || strings.Join(report.Unproved(), "; ") != tc.line {
+				t.Fatalf("%q", report.Unproved())
+			}
+			if !strings.HasSuffix(report.SummaryLine(), "1/1 roots established, 0/1 roots witnessed") {
+				t.Fatal(report.SummaryLine())
+			}
+			if err := requireFails(t, report, diagnostics); err == nil || !strings.Contains(err.Error(), tc.line) {
+				t.Fatalf("require accepted unwitnessed root: %v", err)
+			}
+		})
 	}
-	if notes := report.Unwitnessed(); len(notes) != 1 || notes[0] != "root M.f: witnesses not attempted: heartbeat limit" {
-		t.Fatalf("%q", notes)
+	report, _ := witnessReport(&rawWitnesses{Status: "not_attempted", Reason: "heartbeat budget exhausted", Fuel: 64,
+		Cases: []rawWitnessCase{{Statement: "…", Status: "not_attempted", Reason: "not attempted after an earlier case exhausted its budget"}}})
+	if report.Programs[0].Witnesses.ReasonClass != ReasonHeartbeats || report.Programs[0].Witnesses.Cases[0].ReasonClass != ReasonSkipped {
+		t.Fatalf("%+v", report.Programs[0].Witnesses)
 	}
-	if !strings.HasSuffix(report.SummaryLine(), "1/1 roots established, 0/1 roots witnessed") {
-		t.Fatal(report.SummaryLine())
-	}
-	result, err = encodeValidation(witnessReport(budget))
+}
+
+// A tracked report whose witnesses claim "checked" without cases (edited by
+// hand: splitReport never writes one) is read but not complete.
+func TestParsedCheckedWithoutCasesIsIncomplete(t *testing.T) {
+	report, _ := witnessReport(checkedWitnesses("M.f"))
+	report.Programs[0].Witnesses.Cases = []ReportWitnessCase{}
+	report.Summary = report.Recount()
+	data, err := encodeReport(report)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := requireValidation(&ValidationOptions{Mode: ValidateRequire, Report: filepath.Join(t.TempDir(), "r.json")}, result); err != nil {
-		t.Fatalf("require failed on a witness that was not attempted: %v", err)
+	parsed, err := ParseValidationReport(data)
+	if err != nil {
+		t.Fatal(err)
 	}
+	if parsed.Complete() || parsed.Recount().RootsWitnessed != 0 ||
+		strings.Join(parsed.Unproved(), "; ") != "root M.f: witnesses not checked: no cases, or a case not checked" {
+		t.Fatalf("%q", parsed.Unproved())
+	}
+}
 
-	// A program entry without witnesses, or a "checked" status that its cases
-	// do not back, is not attempted.
-	for _, w := range []*rawWitnesses{nil, {Status: "checked", Fuel: 64},
-		{Status: "checked", Fuel: 64, Cases: []rawWitnessCase{{Status: "not_attempted"}}}, {Status: "bogus"}} {
-		report, _ := witnessReport(w)
-		got := report.Programs[0].Witnesses
-		if got.Status != WitnessNotAttempted || got.ReasonClass == "" || report.Summary.RootsWitnessed != 0 || len(report.Unwitnessed()) != 1 {
-			t.Errorf("%+v: %+v", w, got)
+// The recorded summary is not trusted: a summary that differs from the
+// entries, and a proved function or root that names no theorem, are refused;
+// the summary line is computed from the entries.
+func TestForgedReportsAreRefused(t *testing.T) {
+	report, _ := witnessReport(checkedWitnesses("M.f"))
+	encode := func(r *ValidationReport) []byte {
+		data, err := encodeReport(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	if _, err := ParseValidationReport(encode(report)); err != nil {
+		t.Fatal(err)
+	}
+	const (
+		summary  = "invalid validation report: summary does not match its functions and programs"
+		function = "invalid validation report: function M.f is proved but names no theorem"
+		root     = "invalid validation report: root M.f is established but names no theorem"
+	)
+	for _, tc := range []struct {
+		name, want string
+		edit       func(r *ValidationReport)
+	}{
+		{"summary roots witnessed", summary, func(r *ValidationReport) { r.Summary.RootsWitnessed = 0 }},
+		{"summary proved", summary, func(r *ValidationReport) { r.Summary.Proved, r.Summary.Failed = 0, 1 }},
+		{"summary functions", summary, func(r *ValidationReport) { r.Summary.Functions = 2 }},
+		{"summary roots", summary, func(r *ValidationReport) { r.Summary.Roots = 3 }},
+		{"proved function without theorem", function, func(r *ValidationReport) { r.Functions[0].Theorem = "" }},
+		{"root without theorem", root, func(r *ValidationReport) { r.Programs[0].Theorem = "" }},
+		{"root without prefixed theorem", root, func(r *ValidationReport) { r.Programs[0].PrefixedTheorem = "" }},
+		{"root without explicit theorem", root, func(r *ValidationReport) { r.Programs[0].ExplicitTheorem = "" }},
+		{"checked case without theorem", "names no theorem", func(r *ValidationReport) { r.Programs[0].Witnesses.Cases[0].Theorem = "" }},
+	} {
+		forged, _ := witnessReport(checkedWitnesses("M.f"))
+		tc.edit(forged)
+		if _, err := ParseValidationReport(encode(forged)); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: %v, want %q", tc.name, err, tc.want)
 		}
 	}
-	report, _ = witnessReport(nil)
-	if report.Programs[0].Witnesses.ReasonClass != ReasonNotReported {
-		t.Fatalf("%+v", report.Programs[0].Witnesses)
+	// Even an unparsed, edited report prints counts from its entries.
+	report.Summary = ReportSummary{Functions: 9, Proved: 9, Roots: 9, RootsProved: 9, RootsWitnessed: 9}
+	if report.SummaryLine() != "validation: 1/1 functions proved, 1/1 roots established, 1/1 roots witnessed" {
+		t.Fatal(report.SummaryLine())
 	}
 }
 
@@ -777,10 +882,15 @@ func TestKilledWitnessIsSkippedAndRerun(t *testing.T) {
 	if len(attempts) != 2 || !slices.Equal(attempts[1].SkipWitnesses, []string{"M.f"}) || len(attempts[1].Skip) != 0 {
 		t.Fatalf("%+v", attempts)
 	}
-	// The fake report leaves M.g unproved; the skipped witness itself is not a
-	// gate failure but is listed.
-	if strings.Contains(strings.Join(result.Report.Unproved(), "\n"), "witness") || len(result.Report.Unwitnessed()) != 1 {
-		t.Fatalf("%v %v", result.Report.Unproved(), result.Report.Unwitnessed())
+	// A witness skipped after a process limit fails the gate: the root is
+	// listed once with the limit (the fake report also leaves M.g unproved).
+	unproved := result.Report.Unproved()
+	if result.Report.Complete() || strings.Count(strings.Join(unproved, "\n"), "root M.f") != 1 ||
+		!slices.Contains(unproved, "root M.f: witnesses not attempted: memory limit") {
+		t.Fatalf("%q", unproved)
+	}
+	if err := requireFails(t, result.Report, result.Diagnostics); err == nil || !strings.Contains(err.Error(), "root M.f: witnesses not attempted: memory limit") {
+		t.Fatalf("require accepted a root whose witnesses were skipped: %v", err)
 	}
 }
 

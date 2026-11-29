@@ -93,7 +93,7 @@ func Coverage(root string) ([]CoverageRow, error) {
 		}
 		var unwitnessed []string
 		for _, p := range report.Programs {
-			if p.Status != "proved" || p.Witnesses.Status == pipeline.WitnessChecked {
+			if p.Status != "proved" || pipeline.WitnessesChecked(p.Witnesses) {
 				continue
 			}
 			unwitnessed = append(unwitnessed, fmt.Sprintf("`%s`: %s (%s)", p.Root,

@@ -1,0 +1,96 @@
+{
+ "functions": [
+  {
+   "body": {
+    "bind": {
+     "id": 2,
+     "type": "UInt32"
+    },
+    "next": {
+     "bind": {
+      "id": 3,
+      "type": "Bool"
+     },
+     "next": {
+      "alts": [
+       {
+        "body": {
+         "bind": {
+          "id": 4,
+          "type": "UInt32"
+         },
+         "next": {
+          "op": "return",
+          "var": 4
+         },
+         "op": "let",
+         "value": {
+          "args": [
+           1
+          ],
+          "kind": "call",
+          "name": "Examples.ZeroOnly.zeroOnly"
+         }
+        },
+        "constructor": "Bool.false",
+        "params": []
+       },
+       {
+        "body": {
+         "op": "return",
+         "var": 1
+        },
+        "constructor": "Bool.true",
+        "params": []
+       }
+      ],
+      "op": "cases",
+      "result": "UInt32",
+      "type": "Bool",
+      "var": 3
+     },
+     "op": "let",
+     "value": {
+      "args": [
+       1,
+       2
+      ],
+      "kind": "primitive",
+      "name": "UInt32.decEq"
+     }
+    },
+    "op": "let",
+    "value": {
+     "args": [],
+     "kind": "uint32",
+     "name": "0"
+    }
+   },
+   "name": "Examples.ZeroOnly.zeroOnly",
+   "params": [
+    {
+     "id": 1,
+     "type": "UInt32"
+    }
+   ],
+   "result": "UInt32"
+  }
+ ],
+ "types": [
+  {
+   "constructors": [
+    {
+     "fields": [],
+     "name": "Bool.false",
+     "tag": 0
+    },
+    {
+     "fields": [],
+     "name": "Bool.true",
+     "tag": 1
+    }
+   ],
+   "name": "Bool"
+  }
+ ]
+}

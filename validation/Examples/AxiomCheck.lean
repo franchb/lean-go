@@ -13,6 +13,7 @@ import Examples.Records
 import Examples.Reduced
 import Examples.Joins
 import Examples.Vacuous
+import Examples.ZeroOnly
 import Examples.Command
 
 /-! Build gate: every declaration of the library and of the examples uses only
