@@ -9,9 +9,10 @@ same tag or commit.
 ## v0.1.0-alpha.16 (2026-11-29)
 
 One Go command replaces the Python tool, native Go becomes the default
-output, the extracted IR is translation-validated by the Lean kernel, wire
-formats are generated from a JSON spec, and two holes in `check-proofs` that
-every earlier tag has are closed. [Notes](docs/releases/v0.1.0-alpha.16.md)
+output, `--validate` has the Lean kernel check the extracted IR against the
+Lean function, wire formats are generated from a JSON spec, and two holes in
+`check-proofs` that every earlier tag has are closed.
+[Notes](docs/releases/v0.1.0-alpha.16.md)
 
 **What is guaranteed**
 
