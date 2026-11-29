@@ -1,13 +1,13 @@
 {
-  "schema": "lean-go-native-manifest/v1",
+  "schema": "lean-go-native-manifest/v2",
   "mode": "native",
-  "generator": "lean-go-nativegen/v2",
-  "generator_source_sha256": "af39bad95490c5e943f468e72dbe11aaed9b3a6831edb89480aa9f21991e6b21",
-  "validator_source_sha256": "d6bd18ba4e7d84e95051ce15b95d4d32d2945ace3da795f8c5ea62528e79d456",
-  "ir_sha256": "88dfa85311890641390be3fee155b0fbe64588db983b6f79501bfba71cad0642",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "35058b71e09f0f4e195ff195a1187bf393493314ab0fe720f840b4506a1c6604",
+  "validator_source_sha256": "a433e79947be834ef86ca4563339dcd754c91a76c740e4e0d194a912d491a507",
+  "ir_sha256": "c4ba3c68e21abf0465ebedbb0305980e00d10f245157b3a58d09475c7a1ff68c",
   "max_depth": 10000,
   "program": {
-    "schema": "lean-go-ir/v24",
+    "schema": "lean-go-ir/v25",
     "profile": "pure-module/v22",
     "stage": "pure-mono",
     "lean_version": "4.36.0",
@@ -29,7 +29,7 @@
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
-      "producer/LeanGo/Module/Export.lean": "1c0115ad628b459c007fcafa75d23efb0ced5110755850d854329381dd3b913e",
+      "producer/LeanGo/Module/Export.lean": "2c84d0369c5a35f7255361e3400558bac877dda04164d408186de9f8005b418a",
       "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
       "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
       "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
@@ -1381,6 +1381,21 @@
       }
     ],
     "api": {
+      "parameters": {
+        "DemoHeader.classify": [
+          "h",
+          "available"
+        ],
+        "DemoHeader.parse": [
+          "w"
+        ],
+        "DemoHeader.serialize": [
+          "h"
+        ],
+        "DemoHeader.validate": [
+          "h"
+        ]
+      },
       "records": {
         "Header": [
           "flags",
@@ -1396,7 +1411,7 @@
     }
   },
   "generated_files": {
-    "functions.go": "04baaf06947f7fcb06fac1db06d56f4af035382258f43fb9db9ba87e5d181533",
+    "functions.go": "8022504596e43a1ed0da1603395061c6042ce7a2070b0933ebf2a31260f17010",
     "native.go": "dbdf70048fd6df71852bc5956617f4c01aacb4211b2c89915ea8ebd3e48db792",
     "types.go": "4793075652495f6725ee7bb56a44042bf85d14f00451e0535d248f839449ae74"
   },
@@ -1610,18 +1625,31 @@
     "functions": {
       "DemoHeader.classify": {
         "go": "Classify",
+        "params": [
+          "h",
+          "available"
+        ],
         "error": false
       },
       "DemoHeader.parse": {
         "go": "Parse",
+        "params": [
+          "w"
+        ],
         "error": false
       },
       "DemoHeader.serialize": {
         "go": "Serialize",
+        "params": [
+          "h"
+        ],
         "error": false
       },
       "DemoHeader.validate": {
         "go": "Validate",
+        "params": [
+          "h"
+        ],
         "error": false
       }
     }

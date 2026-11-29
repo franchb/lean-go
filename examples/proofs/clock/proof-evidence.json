@@ -30,7 +30,7 @@
     }
   ],
   "contract_sha256": "6299cfc4c79b02173f3df5bd6e482f15b28577333d537dbfcf7809f362d2bcde",
-  "generated_manifest_sha256": "6ad8f04e14a7b0f99d3cb96191614cb4cbe6b3f963d3a4cbce9db8e7101bb1cb",
+  "generated_manifest_sha256": "64bb4e7d3471652a47e6ed5b70faafc58e499685ed9010c3921a23b377bc71d4",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Clock",

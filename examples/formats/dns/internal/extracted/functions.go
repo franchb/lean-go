@@ -48,18 +48,18 @@ func getZ(v1 uint32) uint32 {
 }
 
 // Parse is the Lean function DnsHeader.parse.
-func Parse(v1 Wire) ParseResult {
-	v14 := be16w(v1.B2, v1.B3)
+func Parse(w Wire) ParseResult {
+	v14 := be16w(w.B2, w.B3)
 	if getZ(v14) == uint32(0) {
-		return ParseResult{f0_0: Header{Id: u16(v1.B0, v1.B1), Qr: uint8(getQr(v14)), Opcode: uint8(getOpcode(v14)), Aa: uint8(getAa(v14)), Tc: uint8(getTc(v14)), Rd: uint8(getRd(v14)), Ra: uint8(getRa(v14)), Rcode: uint8(getRcode(v14)), Qdcount: u16(v1.B4, v1.B5), Ancount: u16(v1.B6, v1.B7), Nscount: u16(v1.B8, v1.B9), Arcount: u16(v1.B10, v1.B11)}}
+		return ParseResult{f0_0: Header{ID: u16(w.B0, w.B1), Qr: uint8(getQr(v14)), Opcode: uint8(getOpcode(v14)), Aa: uint8(getAa(v14)), Tc: uint8(getTc(v14)), Rd: uint8(getRd(v14)), Ra: uint8(getRa(v14)), Rcode: uint8(getRcode(v14)), Qdcount: u16(w.B4, w.B5), Ancount: u16(w.B6, w.B7), Nscount: u16(w.B8, w.B9), Arcount: u16(w.B10, w.B11)}}
 	}
 	return ParseResult{tag: 1}
 }
 
 // Serialize is the Lean function DnsHeader.serialize.
-func Serialize(v1 Header) Wire {
-	v18 := word1(v1.Qr, v1.Opcode, v1.Aa, v1.Tc, v1.Rd, v1.Ra, v1.Rcode)
-	return Wire{B0: uint8(v1.Id >> 8), B1: uint8(v1.Id), B2: uint8(v18 >> 8), B3: uint8(v18), B4: uint8(v1.Qdcount >> 8), B5: uint8(v1.Qdcount), B6: uint8(v1.Ancount >> 8), B7: uint8(v1.Ancount), B8: uint8(v1.Nscount >> 8), B9: uint8(v1.Nscount), B10: uint8(v1.Arcount >> 8), B11: uint8(v1.Arcount)}
+func Serialize(h Header) Wire {
+	v18 := word1(h.Qr, h.Opcode, h.Aa, h.Tc, h.Rd, h.Ra, h.Rcode)
+	return Wire{B0: uint8(h.ID >> 8), B1: uint8(h.ID), B2: uint8(v18 >> 8), B3: uint8(v18), B4: uint8(h.Qdcount >> 8), B5: uint8(h.Qdcount), B6: uint8(h.Ancount >> 8), B7: uint8(h.Ancount), B8: uint8(h.Nscount >> 8), B9: uint8(h.Nscount), B10: uint8(h.Arcount >> 8), B11: uint8(h.Arcount)}
 }
 
 // u16 implements the Lean function DnsHeader.u16.
@@ -68,14 +68,14 @@ func u16(v1 uint8, v2 uint8) uint16 {
 }
 
 // Validate is the Lean function DnsHeader.validate.
-func Validate(v1 Header) Validity {
-	if uint32(v1.Qr) < uint32(2) {
-		if uint32(v1.Opcode) < uint32(16) {
-			if uint32(v1.Aa) < uint32(2) {
-				if uint32(v1.Tc) < uint32(2) {
-					if uint32(v1.Rd) < uint32(2) {
-						if uint32(v1.Ra) < uint32(2) {
-							if uint32(v1.Rcode) < uint32(16) {
+func Validate(h Header) Validity {
+	if uint32(h.Qr) < uint32(2) {
+		if uint32(h.Opcode) < uint32(16) {
+			if uint32(h.Aa) < uint32(2) {
+				if uint32(h.Tc) < uint32(2) {
+					if uint32(h.Rd) < uint32(2) {
+						if uint32(h.Ra) < uint32(2) {
+							if uint32(h.Rcode) < uint32(16) {
 								return Validity{}
 							}
 							return Validity{tag: 7}

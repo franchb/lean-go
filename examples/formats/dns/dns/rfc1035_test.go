@@ -40,7 +40,7 @@ func decodeRFC1035(data []byte) (Header, bool) {
 		return Header{}, false
 	}
 	return Header{
-		Id:      binary.BigEndian.Uint16(data[0:2]),
+		ID:      binary.BigEndian.Uint16(data[0:2]),
 		Qr:      uint8(flags >> 15),
 		Opcode:  uint8(flags>>11) & 0xf,
 		Aa:      uint8(flags>>10) & 1,
@@ -61,11 +61,11 @@ func TestQueryAndResponse(t *testing.T) {
 		want Header
 	}{
 		// A recursive query with one question.
-		{[]byte{0xab, 0xcd, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0}, Header{Id: 0xabcd, Rd: 1, Qdcount: 1}},
+		{[]byte{0xab, 0xcd, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0}, Header{ID: 0xabcd, Rd: 1, Qdcount: 1}},
 		// Its answer: QR, RD and RA set, one question and two answers.
-		{[]byte{0xab, 0xcd, 0x81, 0x80, 0, 1, 0, 2, 0, 0, 0, 0}, Header{Id: 0xabcd, Qr: 1, Rd: 1, Ra: 1, Qdcount: 1, Ancount: 2}},
+		{[]byte{0xab, 0xcd, 0x81, 0x80, 0, 1, 0, 2, 0, 0, 0, 0}, Header{ID: 0xabcd, Qr: 1, Rd: 1, Ra: 1, Qdcount: 1, Ancount: 2}},
 		// NXDOMAIN (RCODE 3) from an authoritative server.
-		{[]byte{0x00, 0x07, 0x84, 0x03, 0, 1, 0, 0, 0, 1, 0, 0}, Header{Id: 7, Qr: 1, Aa: 1, Rcode: 3, Qdcount: 1, Nscount: 1}},
+		{[]byte{0x00, 0x07, 0x84, 0x03, 0, 1, 0, 0, 0, 1, 0, 0}, Header{ID: 7, Qr: 1, Aa: 1, Rcode: 3, Qdcount: 1, Nscount: 1}},
 	} {
 		h, n, err := Parse(append(tc.wire, 0xee))
 		if err != nil || h != tc.want || n != 12 {

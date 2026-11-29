@@ -1,13 +1,13 @@
 {
-  "schema": "lean-go-native-manifest/v1",
+  "schema": "lean-go-native-manifest/v2",
   "mode": "native",
-  "generator": "lean-go-nativegen/v2",
-  "generator_source_sha256": "af39bad95490c5e943f468e72dbe11aaed9b3a6831edb89480aa9f21991e6b21",
-  "validator_source_sha256": "d6bd18ba4e7d84e95051ce15b95d4d32d2945ace3da795f8c5ea62528e79d456",
-  "ir_sha256": "bc54947eaf3318379f800bfa94b37640cfd1eec7ae59d2a771ebf10d7154afa3",
+  "generator": "lean-go-nativegen/v3",
+  "generator_source_sha256": "35058b71e09f0f4e195ff195a1187bf393493314ab0fe720f840b4506a1c6604",
+  "validator_source_sha256": "a433e79947be834ef86ca4563339dcd754c91a76c740e4e0d194a912d491a507",
+  "ir_sha256": "3727744bc22ac1791e17f5a8d3dc8885fe3808e74141fae2bf4fab56bb9b82a5",
   "max_depth": 10000,
   "program": {
-    "schema": "lean-go-ir/v24",
+    "schema": "lean-go-ir/v25",
     "profile": "pure-module/v22",
     "stage": "pure-mono",
     "lean_version": "4.36.0",
@@ -28,7 +28,7 @@
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
-      "producer/LeanGo/Module/Export.lean": "1c0115ad628b459c007fcafa75d23efb0ced5110755850d854329381dd3b913e",
+      "producer/LeanGo/Module/Export.lean": "2c84d0369c5a35f7255361e3400558bac877dda04164d408186de9f8005b418a",
       "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
       "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
       "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
@@ -3278,6 +3278,17 @@
       }
     ],
     "api": {
+      "parameters": {
+        "DnsHeader.parse": [
+          "w"
+        ],
+        "DnsHeader.serialize": [
+          "h"
+        ],
+        "DnsHeader.validate": [
+          "h"
+        ]
+      },
       "records": {
         "Header": [
           "id",
@@ -3311,9 +3322,9 @@
     }
   },
   "generated_files": {
-    "functions.go": "d7c84fe9a841dd511c12d1c16a258db0439c9f14a6e8d73d9230582d5007052f",
+    "functions.go": "8ffbb23d6c3b5294617e2639b0e54b33faa8c8b87af9ae6a44113d56bcd66a07",
     "native.go": "5e842d985f0c771727bda93fc5f3f9adab03109028b0b8097921dfd0f889de69",
-    "types.go": "9ecfd30bc0b4f6a1f40731b815649ac5b11d9ed0751abdf63b84f99eba605c1e"
+    "types.go": "a8b188269f3492a66e037017e1b9acd522cf66f58f5b5110adb648010ead82d3"
   },
   "evidence": "Tested/trusted extraction; not an end-to-end proof of Go correctness. Native mode enforces no resource budgets other than MaxDepth.",
   "primitives": [
@@ -3442,7 +3453,7 @@
         "kind": "record",
         "zero": "Header.mk",
         "fields": [
-          "Id",
+          "ID",
           "Qr",
           "Opcode",
           "Aa",
@@ -3537,14 +3548,23 @@
     "functions": {
       "DnsHeader.parse": {
         "go": "Parse",
+        "params": [
+          "w"
+        ],
         "error": false
       },
       "DnsHeader.serialize": {
         "go": "Serialize",
+        "params": [
+          "h"
+        ],
         "error": false
       },
       "DnsHeader.validate": {
         "go": "Validate",
+        "params": [
+          "h"
+        ],
         "error": false
       }
     }

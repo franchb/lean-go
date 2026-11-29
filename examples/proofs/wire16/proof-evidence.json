@@ -119,7 +119,7 @@
     }
   ],
   "contract_sha256": "1b807e8d20285a0fdcc8d4db0898921be454e0ae7e5c1f4cc49ed873f7ec0577",
-  "generated_manifest_sha256": "6b6bfcb07284ff9e7dcebeb48a889fc05ecc1959466660d8995a4b8aef124234",
+  "generated_manifest_sha256": "65808b6fc921ee080c725daf585e93826f4bbf368a71a7e88aaebab803cc201b",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Wire16",

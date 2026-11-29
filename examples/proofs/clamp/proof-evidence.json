@@ -31,7 +31,7 @@
     }
   ],
   "contract_sha256": "fcfe62273f3dc4e23cd5c5f87ebb0a6e8b5e464f6d148cb540bca02eb0c1990d",
-  "generated_manifest_sha256": "c9e95bfc4c9a791d764bcb1cb425fa9e9d2ee2cee04c2be8ca9cf7fd5a62b900",
+  "generated_manifest_sha256": "86b1242b1de1b5cbb2e11a8e8341f46c867ea965d426a1ee516e184237ce7bf8",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Clamp",

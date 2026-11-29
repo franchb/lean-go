@@ -32,8 +32,8 @@ func specParse(data []byte) (Header, Reason) {
 	}
 	var h Header
 	w0 := uint64(binary.BigEndian.Uint16(data[0:2]))
-	vId := w0
-	h.Id = uint16(vId)
+	vID := w0
+	h.ID = uint16(vID)
 	w1 := uint64(binary.BigEndian.Uint16(data[2:4]))
 	vQr := (w1 >> 15) & 0x1
 	h.Qr = uint8(vQr)
@@ -96,7 +96,7 @@ func specValidate(h Header) Reason {
 
 func specSerialize(h Header) [HeaderSize]byte {
 	var raw [HeaderSize]byte
-	binary.BigEndian.PutUint16(raw[0:2], uint16(uint64(h.Id)<<0))
+	binary.BigEndian.PutUint16(raw[0:2], uint16(uint64(h.ID)<<0))
 	binary.BigEndian.PutUint16(raw[2:4], uint16(uint64(h.Qr)<<15|uint64(h.Opcode)<<11|uint64(h.Aa)<<10|uint64(h.Tc)<<9|uint64(h.Rd)<<8|uint64(h.Ra)<<7|uint64(h.Rcode)<<0))
 	binary.BigEndian.PutUint16(raw[4:6], uint16(uint64(h.Qdcount)<<0))
 	binary.BigEndian.PutUint16(raw[6:8], uint16(uint64(h.Ancount)<<0))
@@ -121,7 +121,7 @@ func pick(r *rand.Rand, lo, hi uint64) uint64 {
 // randomHeader returns a valid header, biased towards boundary values.
 func randomHeader(r *rand.Rand) Header {
 	var h Header
-	h.Id = uint16(pick(r, 0, 65535))
+	h.ID = uint16(pick(r, 0, 65535))
 	h.Qr = uint8(pick(r, 0, 1))
 	h.Opcode = uint8(pick(r, 0, 15))
 	h.Aa = uint8(pick(r, 0, 1))
@@ -139,7 +139,7 @@ func randomHeader(r *rand.Rand) Header {
 // anyHeader returns arbitrary field values, mostly invalid ones near the limits.
 func anyHeader(r *rand.Rand) Header {
 	var h Header
-	h.Id = uint16(pick(r, 0, 65535))
+	h.ID = uint16(pick(r, 0, 65535))
 	h.Qr = uint8(pick(r, 0, 255))
 	h.Opcode = uint8(pick(r, 0, 255))
 	h.Aa = uint8(pick(r, 0, 255))
