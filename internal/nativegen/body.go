@@ -22,15 +22,21 @@ type fnEmitter struct {
 	joins map[int]*moduleir.Join
 	reach map[int]bool
 	used  map[string]bool
+	names map[int]string // Go names of parameters that are not v<id>
 }
 
 func (m *model) emitFunction(w *bytes.Buffer, f *funcInfo, used map[string]bool) error {
-	e := &fnEmitter{m: m, f: f, live: map[int]bool{}, uses: map[int]int{}, exprs: map[int]expr{}, joins: map[int]*moduleir.Join{}, reach: map[int]bool{}, used: used}
+	e := &fnEmitter{m: m, f: f, live: map[int]bool{}, uses: map[int]int{}, exprs: map[int]expr{}, joins: map[int]*moduleir.Join{}, reach: map[int]bool{}, used: used, names: map[int]string{}}
 	walkCode(f.decl.Body, func(c *moduleir.Code) {
 		if c.Op == "join" {
 			e.joins[c.Join.ID] = c.Join
 		}
 	})
+	for i, p := range f.decl.Params {
+		if name := bodyParam(f, i); name != fmt.Sprintf("v%d", p.ID) {
+			e.names[p.ID] = name
+		}
+	}
 	e.analyze()
 	if f.root && !f.depth && f.fold == nil && m.prefix == "" {
 		fmt.Fprintf(w, "\n// %s is the Lean function %s.\n", f.callName, f.decl.Name)
@@ -118,6 +124,9 @@ func (e *fnEmitter) analyze() {
 func (e *fnEmitter) ref(id int) expr {
 	if x, ok := e.exprs[id]; ok {
 		return x
+	}
+	if name, ok := e.names[id]; ok {
+		return expr{text: name, atomic: true}
 	}
 	return expr{text: fmt.Sprintf("v%d", id), atomic: true}
 }

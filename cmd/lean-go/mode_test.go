@@ -26,7 +26,7 @@ func TestNativeMode(t *testing.T) {
 		t.Fatalf("manifest %+v, %v", manifest, err)
 	}
 	functions, err := os.ReadFile(filepath.Join(out, "functions.go"))
-	if err != nil || !strings.Contains(string(functions), "func Update(state State, data []byte) State {") {
+	if err != nil || !strings.Contains(string(functions), "func Update(state State, bytes []byte) State {") {
 		t.Fatalf("native fold missing: %v", err)
 	}
 }

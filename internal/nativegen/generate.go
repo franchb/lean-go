@@ -26,10 +26,10 @@ import (
 )
 
 // Version identifies the native emitter and its output conventions.
-const Version = "lean-go-nativegen/v2"
+const Version = "lean-go-nativegen/v3"
 
 // ManifestSchema identifies the native manifest layout.
-const ManifestSchema = "lean-go-native-manifest/v1"
+const ManifestSchema = "lean-go-native-manifest/v2"
 
 // DefaultMaxDepth bounds nested calls along recursive call chains. At this
 // depth generated frames use well under the default 1 GB goroutine stack limit.
@@ -141,9 +141,12 @@ type APIType struct {
 
 // APIFunction describes one exported root.
 type APIFunction struct {
-	Go       string `json:"go"`
-	Error    bool   `json:"error"`
-	ByteFold string `json:"byte_fold_step,omitempty"`
+	Go string `json:"go"`
+	// Params are the Go parameter names in order; for a byte fold, the names
+	// of the exported loop's state and byte-slice parameters.
+	Params   []string `json:"params"`
+	Error    bool     `json:"error"`
+	ByteFold string   `json:"byte_fold_step,omitempty"`
 }
 
 // API is the manifest's complete mapping of the public Go surface.
@@ -180,7 +183,16 @@ func (m *model) api() API {
 	}
 	for _, root := range m.roots {
 		f := m.funcs[root]
-		entry := APIFunction{Go: f.exported, Error: f.depth}
+		entry := APIFunction{Go: f.exported, Params: make([]string, len(f.decl.Params)), Error: f.depth}
+		for i := range f.decl.Params {
+			entry.Params[i] = bodyParam(f, i)
+		}
+		if f.fold != nil {
+			entry.Params = []string{foldFallback[0], foldFallback[1]}
+			if f.params != nil {
+				entry.Params = f.params
+			}
+		}
 		if f.fold != nil {
 			entry.ByteFold = f.fold.step
 			entry.Error = m.foldFails(f)

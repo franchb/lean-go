@@ -165,8 +165,8 @@ func TestExportedNames(t *testing.T) {
 		"Adler32.update": "Update", "List UInt8": "List_UInt8", "Foo.«weird name»": "X_weird_name_",
 		"A.αβ": "Αβ", "A.中文": "X中文", "A._x": "X_x", "A.": "X", "A.type": "Type",
 	} {
-		if got := exportedName(lean); got != want {
-			t.Errorf("exportedName(%q) = %q, want %q", lean, got, want)
+		if got := ExportedName(lean); got != want {
+			t.Errorf("ExportedName(%q) = %q, want %q", lean, got, want)
 		}
 	}
 	a := newInternalAllocator()

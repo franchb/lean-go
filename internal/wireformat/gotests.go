@@ -94,7 +94,7 @@ var _ = binary.BigEndian // not every format has multi-byte words
 	for _, w := range f.Words {
 		p("\tw%d := %s\n", w.Index, w.goRead("data"))
 		for _, s := range w.Subs {
-			v := fmt.Sprintf("v%s", cap1(s.Name))
+			v := "v" + goField(s)
 			p("\t%s := %s\n", v, s.goExtract(fmt.Sprintf("w%d", w.Index)))
 			for _, c := range f.Parse {
 				if c.Sub == s {

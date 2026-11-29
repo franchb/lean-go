@@ -33,8 +33,8 @@ func (m *model) signature(f *funcInfo) string {
 	if f.depth {
 		params = append(params, "d int")
 	}
-	for _, p := range f.decl.Params {
-		params = append(params, fmt.Sprintf("v%d %s", p.ID, m.goType(p.Type)))
+	for i, p := range f.decl.Params {
+		params = append(params, fmt.Sprintf("%s %s", bodyParam(f, i), m.goType(p.Type)))
 	}
 	result := m.goType(f.decl.Result)
 	if f.depth {
@@ -45,21 +45,38 @@ func (m *model) signature(f *funcInfo) string {
 
 func (m *model) emitDepthWrapper(w *bytes.Buffer, f *funcInfo) {
 	params, args := []string{}, []string{"0"}
-	for _, p := range f.decl.Params {
-		params = append(params, fmt.Sprintf("v%d %s", p.ID, m.goType(p.Type)))
-		args = append(args, fmt.Sprintf("v%d", p.ID))
+	for i, p := range f.decl.Params {
+		params = append(params, fmt.Sprintf("%s %s", bodyParam(f, i), m.goType(p.Type)))
+		args = append(args, bodyParam(f, i))
 	}
 	fmt.Fprintf(w, "\n// %s is the Lean function %s. It recurses; a chain of more than\n// MaxDepth nested calls returns ErrDepth instead of exhausting the stack.\nfunc %s(%s) (%s, error) {\nreturn %s(%s)\n}\n",
 		f.exported, f.decl.Name, f.exported, strings.Join(params, ", "), m.goType(f.decl.Result), f.callName, strings.Join(args, ", "))
 }
 
+// emitFold writes the exported loop of a byte-fold root. Its locals are b,
+// and next and err when the step can fail (foldLocals, foldDepthLocals).
 func (m *model) emitFold(w *bytes.Buffer, f *funcInfo) {
 	step := m.funcs[f.fold.step]
 	typ := m.goType(f.decl.Result)
-	fmt.Fprintf(w, "\n// %s is the Lean function %s, a left fold of %s over the bytes\n// of data in order. data is only read during the call; it is neither retained\n// nor modified, and its length is not limited.\n", f.exported, f.decl.Name, f.fold.step)
+	state, data := foldFallback[0], foldFallback[1]
+	if f.params != nil {
+		state, data = f.params[0], f.params[1]
+	}
+	fmt.Fprintf(w, "\n// %s is the Lean function %s, a left fold of %s over the bytes\n// of %s in order. %s is only read during the call; it is neither retained\n// nor modified, and its length is not limited.\n", f.exported, f.decl.Name, f.fold.step, data, data)
 	if !step.depth {
-		fmt.Fprintf(w, "func %s(state %s, data []byte) %s {\nfor _, b := range data {\nstate = %s(state, b)\n}\nreturn state\n}\n", f.exported, typ, typ, step.callName)
+		fmt.Fprintf(w, "func %s(%s %s, %s []byte) %s {\nfor _, b := range %s {\n%s = %s(%s, b)\n}\nreturn %s\n}\n", f.exported, state, typ, data, typ, data, state, step.callName, state, state)
 		return
 	}
-	fmt.Fprintf(w, "func %s(state %s, data []byte) (%s, error) {\nfor _, b := range data {\nnext, err := %s(0, state, b)\nif err != nil {\nreturn %s, err\n}\nstate = next\n}\nreturn state, nil\n}\n", f.exported, typ, typ, step.callName, m.zero(f.decl.Result))
+	fmt.Fprintf(w, "func %s(%s %s, %s []byte) (%s, error) {\nfor _, b := range %s {\nnext, err := %s(0, %s, b)\nif err != nil {\nreturn %s, err\n}\n%s = next\n}\nreturn %s, nil\n}\n", f.exported, state, typ, data, typ, data, step.callName, state, m.zero(f.decl.Result), state, state)
+}
+
+// bodyParam is the Go name of parameter i in the emitted function of f and in
+// its depth wrapper: the chosen name for a root that is not a byte fold,
+// v<id> otherwise. A byte-fold root's own IR function, emitted only when the
+// list type is not elided, is not part of its exported form and keeps v<id>.
+func bodyParam(f *funcInfo, i int) string {
+	if f.params != nil && f.fold == nil {
+		return f.params[i]
+	}
+	return fmt.Sprintf("v%d", f.decl.Params[i].ID)
 }

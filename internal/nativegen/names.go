@@ -60,8 +60,6 @@ func ExportedName(lean string) string {
 	return name
 }
 
-func exportedName(lean string) string { return ExportedName(lean) }
-
 // lowerFirst turns an exported identifier into an unexported one. An
 // initialism that starts the name is written in lower case as a whole: IDOf
 // becomes idOf and UTF8Len utf8Len.
