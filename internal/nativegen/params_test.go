@@ -297,7 +297,7 @@ func TestByteFoldParameterNames(t *testing.T) {
 			t.Errorf("%v: got %s, want %s", c.names, got, c.want)
 		}
 		data := strings.Fields(strings.TrimPrefix(c.want, "func Update("))[2]
-		if !strings.Contains(src, "// of "+data+" in order. "+data+" is only read") {
+		if !strings.Contains(src, "// over the byte slice "+data+", in order. "+data+" is only read") {
 			t.Errorf("%v: doc comment does not name %s:\n%s", c.names, data, src)
 		}
 		typeCheck(t, files)

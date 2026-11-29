@@ -24,7 +24,7 @@
   "components": {
     "crc16": {
       "contract_sha256": "028d84419532349b5e7c00f1c594a973d73db8dcf89c483616c14138a423332b",
-      "generated_manifest_sha256": "f75b8cc125694f20efe72ca9479b249f298ce7e4d570f94517cae4e9562f7440",
+      "generated_manifest_sha256": "895fc09b1d929f87d6a27cb3d1c24a8dc2d6508e662e1e22664cc21001a3a62b",
       "module": "Crc16",
       "roots": [
         "Crc16.update",
@@ -33,7 +33,7 @@
     },
     "wire16": {
       "contract_sha256": "1b807e8d20285a0fdcc8d4db0898921be454e0ae7e5c1f4cc49ed873f7ec0577",
-      "generated_manifest_sha256": "991f3af0a0fc5eb6c3b9b898de2e3049f1df4fdb4c84cea1a1c252b9edd935f1",
+      "generated_manifest_sha256": "a2cdc5545eee5ae99dfc63ba3895f5b21591b98c57681da1b18082d656f37b0b",
       "module": "Wire16",
       "roots": [
         "Wire16.classify",

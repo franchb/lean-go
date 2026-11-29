@@ -2,7 +2,7 @@
   "schema": "lean-go-native-manifest/v2",
   "mode": "native",
   "generator": "lean-go-nativegen/v3",
-  "generator_source_sha256": "35058b71e09f0f4e195ff195a1187bf393493314ab0fe720f840b4506a1c6604",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
   "ir_sha256": "3ec22dca90a75a3d96dcc3afc3cec1537bbd3b368b2e93a6157221894d54777f",
   "max_depth": 10000,

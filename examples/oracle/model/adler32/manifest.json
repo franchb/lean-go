@@ -2,7 +2,7 @@
   "schema": "lean-go-native-manifest/v2",
   "mode": "native",
   "generator": "lean-go-nativegen/v3",
-  "generator_source_sha256": "35058b71e09f0f4e195ff195a1187bf393493314ab0fe720f840b4506a1c6604",
+  "generator_source_sha256": "01d95e0282ca7d3159197a708bb1b44b768e165194a61cd323ffc3de4f54a186",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
   "ir_sha256": "3f36eaa543f7641c530295dff42e5de05f4471a434dad1d76fb9457d7c1131e5",
   "max_depth": 10000,
@@ -703,7 +703,7 @@
     }
   },
   "generated_files": {
-    "functions.go": "88c737316f296ce27daa42ab9c381c159a8243ce3379449f93489fd11cd28087",
+    "functions.go": "43cef559968626080abf729b81abfc7508cbb904786916f2646be578bffbf012",
     "native.go": "9796a36ca82efbe40e278687cf8cc05121c780b9b39cd2959098b2ff493d7fa3",
     "types.go": "4895c177a0e31a79e288e1db5a526a17c10b5c3bece5cc0cfa14cf6f6b9db2fe"
   },

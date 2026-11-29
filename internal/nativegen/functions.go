@@ -62,7 +62,7 @@ func (m *model) emitFold(w *bytes.Buffer, f *funcInfo) {
 	if f.params != nil {
 		state, data = f.params[0], f.params[1]
 	}
-	fmt.Fprintf(w, "\n// %s is the Lean function %s, a left fold of %s over the bytes\n// of %s in order. %s is only read during the call; it is neither retained\n// nor modified, and its length is not limited.\n", f.exported, f.decl.Name, f.fold.step, data, data)
+	fmt.Fprintf(w, "\n// %s is the Lean function %s, a left fold of %s\n// over the byte slice %s, in order. %s is only read during the call; it\n// is neither retained nor modified, and its length is not limited.\n", f.exported, f.decl.Name, f.fold.step, data, data)
 	if !step.depth {
 		fmt.Fprintf(w, "func %s(%s %s, %s []byte) %s {\nfor _, b := range %s {\n%s = %s(%s, b)\n}\nreturn %s\n}\n", f.exported, state, typ, data, typ, data, state, step.callName, state, state)
 		return

@@ -19,7 +19,7 @@
     }
   ],
   "contract_sha256": "00d682ae72b910a4fc9998a270d88b467cc8a680caaf07734f13422acce96ce2",
-  "generated_manifest_sha256": "2841ad3415f9aeb5a8693fabcf70ae41ee21626ef1bf003095af46f27b836bd0",
+  "generated_manifest_sha256": "268dea38384d71f49a220182869b168f67b96b93e26709a9776964f92f98dc44",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Normalizer",

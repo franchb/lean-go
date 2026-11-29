@@ -58,7 +58,7 @@
     }
   ],
   "contract_sha256": "8494cf05df9c4fac542270b442b7cba0c8ea286686420174f3c54c72a9cf52e0",
-  "generated_manifest_sha256": "e183ff421406a8a30f2bad7782403889da1dafb9975d2e7ff1996c0455ecc026",
+  "generated_manifest_sha256": "f03d3d1e4d5cb8e20538eec31dbec5eb446bbf1c02a70801b0c5dfe62f06fa93",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Words",

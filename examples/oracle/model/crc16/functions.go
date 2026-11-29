@@ -11,9 +11,9 @@ func step(v1 uint16) uint16 {
 	return v3 ^ uint16(4129)
 }
 
-// Update is the Lean function Crc16.update, a left fold of Crc16.updateByte over the bytes
-// of bytes in order. bytes is only read during the call; it is neither retained
-// nor modified, and its length is not limited.
+// Update is the Lean function Crc16.update, a left fold of Crc16.updateByte
+// over the byte slice bytes, in order. bytes is only read during the call; it
+// is neither retained nor modified, and its length is not limited.
 func Update(state uint16, bytes []byte) uint16 {
 	for _, b := range bytes {
 		state = UpdateByte(state, b)

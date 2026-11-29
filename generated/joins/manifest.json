@@ -1,7 +1,7 @@
 {
   "schema": "lean-go-manifest/v25",
   "generator": "lean-go-modulegen/v20",
-  "generator_source_sha256": "1a80c72e8d44bff6a1a8694be0ec419a3c22ca8ab9e6ee3e6a5d2345d563206a",
+  "generator_source_sha256": "712a517a0ecd7f079b5ddd54c5b22ea8048fca61b945d3d7a0fb8366a14c98c4",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
   "ir_sha256": "cadd72517a6e1a643a87535a300177d6ef0e851b5cc9e8ee87ba537fb5d65b1e",
   "program": {

@@ -26,9 +26,9 @@ func step(v1 State, v2 uint8) State {
 	return State{Low: v7, High: reduce(v1.High + v7)}
 }
 
-// Update is the Lean function Adler32.update, a left fold of Adler32.step over the bytes
-// of bytes in order. bytes is only read during the call; it is neither retained
-// nor modified, and its length is not limited.
+// Update is the Lean function Adler32.update, a left fold of Adler32.step
+// over the byte slice bytes, in order. bytes is only read during the call; it
+// is neither retained nor modified, and its length is not limited.
 func Update(state State, bytes []byte) State {
 	for _, b := range bytes {
 		state = step(state, b)

@@ -103,7 +103,7 @@
     }
   ],
   "contract_sha256": "bdc9469d3ad0fcd92b7dec001369d0ab7483c0e3b88113db60aab33414ff9d03",
-  "generated_manifest_sha256": "1221346fb931197d9277652d8875bd35dba72840d4807a52cf64540cd8777be6",
+  "generated_manifest_sha256": "e1b1a61b7ba085f9d94bbee0251bdf2b043211df0ace7ad49bc9c3d1963ce45f",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "ByteCodec",

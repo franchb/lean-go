@@ -39,7 +39,7 @@
     }
   ],
   "contract_sha256": "e8e87aedc576e539015a11f3668d31f996c603bbde9246424b92a72074e40b65",
-  "generated_manifest_sha256": "4d03d5686e9af1f5263584303a0795f5a5666cba20f94bd650485d6a2ba835d8",
+  "generated_manifest_sha256": "978296c5bac02547bfd9c2dc13ea959943a640d4944be31fd6aa1482c9d5afaf",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Adler32",
