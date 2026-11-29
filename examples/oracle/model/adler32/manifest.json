@@ -3,7 +3,7 @@
   "mode": "native",
   "generator": "lean-go-nativegen/v3",
   "generator_source_sha256": "35058b71e09f0f4e195ff195a1187bf393493314ab0fe720f840b4506a1c6604",
-  "validator_source_sha256": "a433e79947be834ef86ca4563339dcd754c91a76c740e4e0d194a912d491a507",
+  "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
   "ir_sha256": "3f36eaa543f7641c530295dff42e5de05f4471a434dad1d76fb9457d7c1131e5",
   "max_depth": 10000,
   "program": {

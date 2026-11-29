@@ -23,7 +23,7 @@
     }
   ],
   "contract_sha256": "028d84419532349b5e7c00f1c594a973d73db8dcf89c483616c14138a423332b",
-  "generated_manifest_sha256": "896d1887b395f4649d8b4884ddd1996448e005719e7b44443ef4b05b50e51746",
+  "generated_manifest_sha256": "f75b8cc125694f20efe72ca9479b249f298ce7e4d570f94517cae4e9562f7440",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Crc16",
