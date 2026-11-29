@@ -36,6 +36,13 @@ import (
 // those checks passes them. With --revalidate the validation is run again
 // and the report must equal its result byte for byte, so nothing in the file
 // is taken on trust.
+//
+// Reading a report (pipeline.ParseValidationReport) already refuses one whose
+// summary does not follow from its entries or in which a proved function, an
+// established root or a checked witness names no theorem, and its Unproved
+// lists every established root whose witnesses are not checked. What is
+// added here is everything that depends on the package: the IR, the
+// compiler, the budget.
 
 const (
 	maxManifestBytes = 4 * 1024 * 1024
@@ -178,41 +185,22 @@ func defaultBudget() pipeline.ValidationBudget {
 	}
 }
 
-// counted recomputes a report's summary from its entries, as the validation
-// runner computes it. The recorded summary is not used for anything else.
-func counted(report *pipeline.ValidationReport) pipeline.ReportSummary {
-	counts := pipeline.ReportSummary{Functions: len(report.Functions), Roots: len(report.Roots)}
-	for _, function := range report.Functions {
-		switch function.Status {
-		case "proved":
-			counts.Proved++
-		case "failed":
-			counts.Failed++
-		default:
-			counts.NotAttempted++
-		}
-	}
-	for _, program := range report.Programs {
-		if program.Status == "proved" {
-			counts.RootsProved++
-		}
-	}
-	return counts
-}
-
 func budgetWords(budget pipeline.ValidationBudget) string {
 	return fmt.Sprintf("%d thousand heartbeats, %d ms per obligation, %d MiB, %d ms per process",
 		budget.Heartbeats, budget.TimeoutMs, budget.MemoryMB, budget.ProcessTimeoutMs)
 }
 
+// countsLine words the counts of a report's entries (Recount), never its
+// recorded summary.
 func countsLine(counts pipeline.ReportSummary) string {
-	return fmt.Sprintf("%d/%d functions proved, %d/%d roots established", counts.Proved, counts.Functions, counts.RootsProved, counts.Roots)
+	return fmt.Sprintf("%d/%d functions proved, %d/%d roots established, %d/%d roots witnessed",
+		counts.Proved, counts.Functions, counts.RootsProved, counts.Roots, counts.RootsWitnessed, counts.Roots)
 }
 
-// consistent requires a report to be the kind of document the validation
-// runner writes for ir: the same compiler, exactly the IR's functions and
-// roots, a summary that follows from its entries, and a named theorem behind
-// everything it calls proved.
+// consistent requires a report to be about ir the way the validation runner
+// writes it: the same compiler, the IR's module and roots, each of its
+// functions once and no other, and no entry for anything that is not one of
+// its roots.
 func consistent(report *pipeline.ValidationReport, ir *boundIR) error {
 	if report.LeanVersion != ir.leanVersion || report.LeanCommit != ir.leanCommit {
 		return fmt.Errorf("validated with another Lean (%s %s) than the package was generated with (%s %s)",
@@ -230,9 +218,6 @@ func consistent(report *pipeline.ValidationReport, ir *boundIR) error {
 			return fmt.Errorf("lists function %s twice", function.Name)
 		}
 		listed[function.Name] = true
-		if function.Status == "proved" && function.Theorem == "" {
-			return fmt.Errorf("function %s is proved but names no theorem", function.Name)
-		}
 	}
 	for _, name := range ir.functions {
 		if !listed[name] {
@@ -252,15 +237,6 @@ func consistent(report *pipeline.ValidationReport, ir *boundIR) error {
 			return fmt.Errorf("has an entry for %s, which is not a root of the IR or is listed twice", program.Root)
 		}
 		seen[program.Root] = true
-		if program.Status == "proved" && (program.Theorem == "" || program.PrefixedTheorem == "" || program.ExplicitTheorem == "") {
-			return fmt.Errorf("root %s is established but names no theorem", program.Root)
-		}
-	}
-	// The counts this command prints and decides by, one by one.
-	if counts, recorded := counted(report), report.Summary; recorded.Functions != counts.Functions || recorded.Proved != counts.Proved ||
-		recorded.Failed != counts.Failed || recorded.NotAttempted != counts.NotAttempted ||
-		recorded.Roots != counts.Roots || recorded.RootsProved != counts.RootsProved {
-		return errors.New("summary does not match its functions and programs")
 	}
 	return nil
 }
@@ -301,7 +277,7 @@ func reportFor(path string, irs []*boundIR, budget pipeline.ValidationBudget) (*
 			"validate under the expected budget, or name the report's with the --validate-* options",
 			path, budgetWords(report.Budget), budgetWords(budget))
 	}
-	counts := counted(report)
+	counts := report.Recount()
 	if unproved := report.Unproved(); len(unproved) > 0 {
 		return nil, fmt.Errorf("%s: not fully proved (%s): %s", path, countsLine(counts), strings.Join(unproved, "; "))
 	}
@@ -398,7 +374,7 @@ func revalidateFrom(report *acceptedReport, ir *boundIR, contract *pipeline.Cont
 	if result == nil || !bytes.Equal(result.ReportJSON, report.data) {
 		fresh := "no report"
 		if result != nil && result.Report != nil {
-			fresh = countsLine(counted(result.Report))
+			fresh = countsLine(result.Report.Recount())
 		}
 		return fmt.Errorf("%s: differs from a fresh validation of the same IR (fresh: %s); it is not the report this lean-go writes for these sources",
 			report.path, fresh)

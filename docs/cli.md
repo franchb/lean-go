@@ -388,7 +388,10 @@ evidence, unless the report
   budget never comes from the report, so a report produced under other
   limits needs the same options here;
 - is complete: the run completed, the validated program is the exported IR,
-  every function is proved and every root is established.
+  every function is proved, every root is established and the witnesses of
+  every root are `checked`. A root whose witnesses failed or were not
+  attempted, for whatever reason, is refused like a root that is not
+  established.
 
 On success a second line names the report and its counts. For a composition,
 repeat the option: every component's IR needs a report, and every report must

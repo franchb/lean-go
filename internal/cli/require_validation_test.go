@@ -100,22 +100,31 @@ func recount(report map[string]any) {
 	summary["functions"], summary["proved"], summary["failed"] = functions, count("functions", "proved"), count("functions", "failed")
 	summary["not_attempted"] = functions - count("functions", "proved") - count("functions", "failed")
 	summary["roots"], summary["roots_proved"] = len(report["roots"].([]any)), count("programs", "proved")
-	// A report that also counts the roots whose witnesses are checked keeps
-	// that count in step as well.
-	if _, ok := summary["roots_witnessed"]; ok {
-		witnessed := 0
-		for i := range report["programs"].([]any) {
-			if witnesses, ok := entry(report, "programs", i)["witnesses"].(map[string]any); ok && witnesses["status"] == "checked" {
-				witnessed++
-			}
+	// A root is witnessed when its witnesses are checked in at least one
+	// case and in every case.
+	witnessed := 0
+	for i := range report["programs"].([]any) {
+		witnesses, _ := entry(report, "programs", i)["witnesses"].(map[string]any)
+		cases, _ := witnesses["cases"].([]any)
+		checked := witnesses["status"] == "checked" && len(cases) > 0
+		for _, c := range cases {
+			checked = checked && c.(map[string]any)["status"] == "checked"
 		}
-		summary["roots_witnessed"] = witnessed
+		if checked {
+			witnessed++
+		}
 	}
+	summary["roots_witnessed"] = witnessed
+}
+
+// unwitnessed are witnesses that were not attempted, for the given reason.
+func unwitnessed(reason string) map[string]any {
+	return map[string]any{"status": "not_attempted", "reason_class": reason, "fuel": 64, "cases": []any{}}
 }
 
 // unprove records that function i was not proved, the way the runner does:
-// the function names no theorem and the root of the same name is not
-// established. The summary is left to the caller.
+// the function names no theorem, and the root of the same name is not
+// established and has no witnesses. The summary is left to the caller.
 func unprove(report map[string]any, i int, status, reason string) {
 	function := entry(report, "functions", i)
 	function["status"], function["reason_class"] = status, reason
@@ -123,6 +132,7 @@ func unprove(report map[string]any, i int, status, reason string) {
 	for j := range report["programs"].([]any) {
 		if program := entry(report, "programs", j); program["root"] == function["name"] {
 			program["status"], program["missing"] = "not_established", []any{function["name"]}
+			program["witnesses"] = unwitnessed("root_not_proved")
 		}
 	}
 }
@@ -174,7 +184,7 @@ func TestEveryTrackedPackageIsCoveredByItsValidationReport(t *testing.T) {
 			t.Errorf("%s: %+v", p.Package, accepted)
 			continue
 		}
-		if c := accepted[0].counts; c.Functions == 0 || c.Proved != c.Functions || c.Roots == 0 || c.RootsProved != c.Roots {
+		if c := accepted[0].counts; c.Functions == 0 || c.Proved != c.Functions || c.Roots == 0 || c.RootsProved != c.Roots || c.RootsWitnessed != c.Roots {
 			t.Errorf("%s: %+v", p.Package, c)
 		}
 	}
@@ -291,20 +301,60 @@ func TestRequireValidationRejectsReportsThatDoNotCoverTheManifest(t *testing.T) 
 		"a failed function": {editedReport(t, quotaReport, func(r map[string]any) {
 			unprove(r, 3, "failed", "heartbeat_limit")
 			recount(r)
-		}), "not fully proved (3/4 functions proved, 3/4 roots established): Quota.reserve: failed: heartbeat limit; root Quota.reserve: not established (needs Quota.reserve)"},
+		}), "not fully proved (3/4 functions proved, 3/4 roots established, 3/4 roots witnessed): " +
+			"Quota.reserve: failed: heartbeat limit; root Quota.reserve: not established (needs Quota.reserve)"},
 		"a function that was not attempted": {editedReport(t, quotaReport, func(r map[string]any) {
 			unprove(r, 0, "not_attempted", "no_encoding")
 			recount(r)
-		}), "not fully proved (3/4 functions proved, 3/4 roots established): Quota.create: not_attempted: no encoding; root Quota.create: not established (needs Quota.create)"},
+		}), "not fully proved (3/4 functions proved, 3/4 roots established, 3/4 roots witnessed): " +
+			"Quota.create: not_attempted: no encoding; root Quota.create: not established (needs Quota.create)"},
 		"a root that is not established": {editedReport(t, quotaReport, func(r map[string]any) {
 			program := entry(r, "programs", 1)
-			program["status"], program["reason_class"] = "failed", "heartbeat_limit"
+			program["status"], program["reason_class"], program["witnesses"] = "failed", "heartbeat_limit", unwitnessed("root_not_proved")
 			recount(r)
-		}), "not fully proved (4/4 functions proved, 3/4 roots established): root Quota.release: failed: heartbeat limit"},
+		}), "not fully proved (4/4 functions proved, 3/4 roots established, 3/4 roots witnessed): root Quota.release: failed: heartbeat limit"},
 		"a root without its entry": {editedReport(t, quotaReport, func(r map[string]any) {
 			r["programs"] = r["programs"].([]any)[:3]
 			recount(r)
-		}), "not fully proved (4/4 functions proved, 3/4 roots established): root Quota.reserve: not reported"},
+		}), "not fully proved (4/4 functions proved, 3/4 roots established, 3/4 roots witnessed): root Quota.reserve: not reported"},
+
+		// Established, and not shown to return: the theorem behind such a
+		// root says nothing if its program never returns.
+		"witnesses that were not attempted": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 0)["witnesses"] = unwitnessed("heartbeat_limit")
+			recount(r)
+		}), "not fully proved (4/4 functions proved, 4/4 roots established, 3/4 roots witnessed): root Quota.create: witnesses not attempted: heartbeat limit"},
+		"witnesses without sample inputs": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 2)["witnesses"] = unwitnessed("no_samples")
+			recount(r)
+		}), "not fully proved (4/4 functions proved, 4/4 roots established, 3/4 roots witnessed): root Quota.remaining: witnesses not attempted: no samples"},
+		"witnesses skipped after a process limit": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 3)["witnesses"] = unwitnessed("memory_limit")
+			recount(r)
+		}), "not fully proved (4/4 functions proved, 4/4 roots established, 3/4 roots witnessed): root Quota.reserve: witnesses not attempted: memory limit"},
+		"witnesses that failed": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 0)["witnesses"] = map[string]any{"status": "failed", "reason_class": "returns_none", "fuel": 64, "cases": []any{
+				map[string]any{"theorem": "LeanGo.Validated.nonwitness_0_0", "statement": "…", "status": "failed", "reason_class": "returns_none"}}}
+			recount(r)
+		}), "not fully proved (4/4 functions proved, 4/4 roots established, 3/4 roots witnessed): root Quota.create: witnesses failed: returns none"},
+		"checked witnesses without a case": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 0)["witnesses"].(map[string]any)["cases"] = []any{}
+			recount(r)
+		}), "root Quota.create: witnesses not checked: no cases, or a case not checked"},
+		"checked witnesses with a case that was not attempted": {editedReport(t, quotaReport, func(r map[string]any) {
+			first := entry(r, "programs", 0)["witnesses"].(map[string]any)["cases"].([]any)[0].(map[string]any)
+			first["status"], first["reason_class"] = "not_attempted", "heartbeat_limit"
+			recount(r)
+		}), "root Quota.create: witnesses not checked: no cases, or a case not checked"},
+		"witnesses not attempted under the summary of the complete report": {editedReport(t, quotaReport, func(r map[string]any) {
+			entry(r, "programs", 0)["witnesses"] = unwitnessed("heartbeat_limit")
+		}), "summary does not match its functions and programs"},
+		"a checked witness without its theorem": {editedReport(t, quotaReport, func(r map[string]any) {
+			delete(entry(r, "programs", 0)["witnesses"].(map[string]any)["cases"].([]any)[0].(map[string]any), "theorem")
+		}), "a checked witness of root Quota.create names no theorem"},
+		"a root without a witnesses entry": {editedReport(t, quotaReport, func(r map[string]any) {
+			delete(entry(r, "programs", 0), "witnesses")
+		}), "root Quota.create has no witnesses entry"},
 		"a run that did not complete": {editedReport(t, quotaReport, func(r map[string]any) {
 			r["status"], r["reason_class"] = "process_failed", "memory_limit"
 		}), "validation process_failed (memory limit)"},
@@ -331,7 +381,7 @@ func TestRequireValidationCountsTheEntriesNotTheSummary(t *testing.T) {
 		unprove(r, 3, "failed", "heartbeat_limit")
 		recount(r)
 	})
-	want := partial + ": not fully proved (3/4 functions proved, 3/4 roots established): " +
+	want := partial + ": not fully proved (3/4 functions proved, 3/4 roots established, 3/4 roots witnessed): " +
 		"Quota.reserve: failed: heartbeat limit; root Quota.reserve: not established (needs Quota.reserve)"
 	if _, err := required([]string{quotaManifest}, []string{partial}); err == nil || err.Error() != want {
 		t.Errorf("a partial report:\n got %v\nwant %s", err, want)
@@ -545,7 +595,7 @@ func TestCheckProofsRequireValidationOption(t *testing.T) {
 
 	// The second line carries the counts of the report's entries.
 	code, stdout, stderr := runMain("check-proofs", "--contract", "c.json", "--manifest", quotaManifest, "--evidence", "e.json", "--require-validation", quotaReport)
-	want := "checked\n" + quotaReport + " covers the IR of module Quota: 4/4 functions proved, 4/4 roots established.\n"
+	want := "checked\n" + quotaReport + " covers the IR of module Quota: 4/4 functions proved, 4/4 roots established, 4/4 roots witnessed.\n"
 	if code != 0 || stdout != want || stderr != "" || calls != 1 {
 		t.Fatalf("%d %q %q %d", code, stdout, stderr, calls)
 	}
@@ -634,7 +684,8 @@ func TestCheckProofsRevalidate(t *testing.T) {
 	before := readFile(t, quotaReport)
 	args := []string{"check-proofs", "--contract", quotaContract, "--manifest", quotaManifest, "--evidence", "e.json", "--require-validation", quotaReport, "--revalidate"}
 	code, stdout, stderr := runMain(args...)
-	want := "checked\n" + quotaReport + " covers the IR of module Quota: 4/4 functions proved, 4/4 roots established. A fresh validation gives the same report.\n"
+	want := "checked\n" + quotaReport + " covers the IR of module Quota: 4/4 functions proved, 4/4 roots established, 4/4 roots witnessed. " +
+		"A fresh validation gives the same report.\n"
 	if code != 0 || stdout != want || stderr != "" || *calls != 1 || len(seen) != 1 {
 		t.Fatalf("%d %q %q %d %d", code, stdout, stderr, *calls, len(seen))
 	}
@@ -675,7 +726,7 @@ func TestCheckProofsRevalidate(t *testing.T) {
 			t.Errorf("%s: %d %q %q %d", name, code, stdout, stderr, *calls)
 		}
 	}
-	differs := "differs from a fresh validation of the same IR (fresh: 4/4 functions proved, 4/4 roots established); " +
+	differs := "differs from a fresh validation of the same IR (fresh: 4/4 functions proved, 4/4 roots established, 4/4 roots witnessed); " +
 		"it is not the report this lean-go writes for these sources"
 	// A report that says the same in other bytes passes every check that
 	// needs no Lean.
@@ -694,6 +745,13 @@ func TestCheckProofsRevalidate(t *testing.T) {
 	stubValidate(t, func(pipeline.ValidateOptions) (*pipeline.ValidationResult, error) { return nil, nil })
 	refused("a validation without a result", quotaReport,
 		"differs from a fresh validation of the same IR (fresh: no report); it is not the report this lean-go writes for these sources")
+	// The counts given for the fresh validation are counted from its entries.
+	inflated := *result.Report
+	inflated.Summary.Proved = 99
+	stubValidate(t, func(pipeline.ValidateOptions) (*pipeline.ValidationResult, error) {
+		return &pipeline.ValidationResult{Report: &inflated, ReportJSON: []byte("{}")}, nil
+	})
+	refused("a fresh report under another summary", quotaReport, differs)
 
 	// The sources come from the contract, so it has to be readable here.
 	stubValidate(t, func(pipeline.ValidateOptions) (*pipeline.ValidationResult, error) {
@@ -836,33 +894,6 @@ func TestRevalidateRunsOncePerBoundSources(t *testing.T) {
 	}
 }
 
-// Once reports carry witnesses, a root that is established and whose
-// witnesses were not attempted is not covered: the theorem behind it says
-// nothing if the program never returns. The tracked reports of this schema
-// carry none, and the test waits for them.
-func TestRequireValidationRefusesRootsWithoutCheckedWitnesses(t *testing.T) {
-	var report map[string]any
-	if err := json.Unmarshal(readFile(t, quotaReport), &report); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := entry(report, "programs", 0)["witnesses"]; !ok {
-		t.Skip("the tracked reports carry no witnesses")
-	}
-	unwitness := func(r map[string]any) {
-		entry(r, "programs", 0)["witnesses"] = map[string]any{"status": "not_attempted", "reason_class": "heartbeat_limit", "fuel": 64, "cases": []any{}}
-	}
-	// With the summary of the complete report, and with its own.
-	for name, edit := range map[string]func(map[string]any){
-		"under the recorded summary": unwitness,
-		"under its own summary":      func(r map[string]any) { unwitness(r); recount(r) },
-	} {
-		path := editedReport(t, quotaReport, edit)
-		if accepted, err := required([]string{quotaManifest}, []string{path}); err == nil {
-			t.Errorf("%s: accepted %+v", name, accepted)
-		}
-	}
-}
-
 // With Lean (LEAN_GO_VALIDATE=1): the forged report passes every check that
 // needs no Lean, and a real validation of the quota sources refuses it. The
 // counts in the refusal are those of that validation, so it ran to its end
@@ -877,7 +908,7 @@ func TestRevalidationRefusesAConsistentForgery(t *testing.T) {
 	code, stdout, stderr := runMain("check-proofs", "--contract", quotaContract, "--manifest", quotaManifest, "--evidence", "e.json",
 		"--require-validation", forged, "--revalidate")
 	want := "validation requirement failed: " + forged + ": differs from a fresh validation of the same IR " +
-		"(fresh: 4/4 functions proved, 4/4 roots established); it is not the report this lean-go writes for these sources\n"
+		"(fresh: 4/4 functions proved, 4/4 roots established, 4/4 roots witnessed); it is not the report this lean-go writes for these sources\n"
 	if code != 1 || stdout != "" || stderr != want || *calls != 0 {
 		t.Fatalf("%d %q %q %d", code, stdout, stderr, *calls)
 	}
