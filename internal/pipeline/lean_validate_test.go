@@ -227,3 +227,27 @@ func TestDNSProvesUnderTheDefaultBudget(t *testing.T) {
 		t.Fatalf("%s %s", r.Status, r.ReasonClass)
 	}
 }
+
+func TestRequireValidatesSharedEnumDefault(t *testing.T) {
+	requireValidate(t)
+	source := t.TempDir()
+	writeText(t, filepath.Join(source, "Door.lean"), `namespace Door
+inductive Event where | openDoor | closeDoor | wait | retry
+def apply (event : Event) (n : UInt32) : UInt32 :=
+  match event with
+  | .openDoor => n + 1
+  | .closeDoor => n - 1
+  | .wait => n * 3
+  | .retry => n * 3
+end Door
+`)
+	result, err := generateExample(t, validationExample{"door", source, "Door", []string{"Door.apply"}}, t.TempDir(), &ValidationOptions{Mode: ValidateRequire})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"op":"join"`, `"op":"jump"`, `"constructor":"Door.Event.wait"`, `"constructor":"Door.Event.retry"`} {
+		if !bytes.Contains(result.IR, []byte(want)) {
+			t.Errorf("missing %s in shared default dispatch", want)
+		}
+	}
+}
