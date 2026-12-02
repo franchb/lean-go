@@ -349,10 +349,24 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
     let (id, actual) ← lookup scope discr
     let resultRep ← representation result
     unless actual == ty && (← typeKey resultType) == resultRep.mono do throwError "Cases type mismatch"
-    unless alts.size == ctors.length do throwError "Nonexhaustive alternatives"
+    -- Lean can coalesce equal enum branches into a single trailing default.
+    -- Encode its body once, outside the case, and jump to it for the missing tags.
+    let (explicit, fallback) ← match alts.back? with
+      | some (.default body) => do
+        unless alts.size ≤ ctors.length do throwError "Redundant default alternative"
+        for ctor in ctors do
+          unless (← getConstInfoCtor ctor).numFields == 0 do throwError "Default requires an enumeration"
+        let target ← freshId
+        let defaultBody ← encode body scope joins result (depth + 1)
+        pure (alts.pop, some (target, defaultBody))
+      | _ => do
+        unless alts.size == ctors.length do throwError "Nonexhaustive alternatives"
+        pure (alts, none)
+    let depth := if fallback.isSome then depth + 1 else depth
+    if fallback.isSome then instruction depth -- the nested cases instruction
     let mut seen : List Name := []
     let mut branches := #[]
-    for alt in alts do
+    for alt in explicit do
       charge
       let .alt ctor params body _ := alt | throwError "Unsupported alternative"
       let (target, fields) ← constructor ctor
@@ -372,8 +386,18 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
       let branchBody ← encode body branchScope joins result (depth + 1 + steps.size)
       branches := branches.push (obj [("constructor", str ctor.toString), ("params", .arr binders),
         ("body", prepend steps branchBody)])
-    return obj [("op", str "cases"), ("var", toJson id), ("type", str ty),
-      ("result", str result), ("alts", .arr branches)]
+    let casesIR (bs : Array Json) := obj [("op", str "cases"), ("var", toJson id), ("type", str ty),
+      ("result", str result), ("alts", .arr bs)]
+    if let some (target, body) := fallback then
+      for ctor in ctors do
+        unless seen.contains ctor do
+          charge
+          instruction (depth + 1)
+          branches := branches.push (obj [("constructor", str ctor.toString), ("params", .arr #[]),
+            ("body", obj [("op", str "jump"), ("target", toJson target), ("args", .arr #[])])])
+      return obj [("op", str "join"), ("join", obj [("id", toJson target), ("params", .arr #[]),
+        ("body", body)]), ("next", casesIR branches)]
+    return casesIR branches
   | _ =>
     reject "unsupported_lcnf_control" "Use first-order calls, exhaustive matches and local joins; retained closures are outside this profile."
       m!"Unsupported control flow (only return, let, exhaustive cases and local joins are admitted)"
