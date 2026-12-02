@@ -279,3 +279,18 @@ end Upload
 		}
 	}
 }
+
+func TestRequireValidatesThirteenStateEnum(t *testing.T) {
+	requireValidate(t)
+	source := t.TempDir()
+	writeText(t, filepath.Join(source, "Workflow.lean"), `namespace Workflow
+inductive Phase where
+  | a | b | c | d | e | f | g | h | i | j | k | l | m
+def initial : Phase := .m
+end Workflow
+`)
+	_, err := generateExample(t, validationExample{"workflow", source, "Workflow", []string{"Workflow.initial"}}, t.TempDir(), &ValidationOptions{Mode: ValidateRequire})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

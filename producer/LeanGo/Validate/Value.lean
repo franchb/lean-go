@@ -77,6 +77,9 @@ def ctorsFields : List CtorDecl → Nat → Option (List String)
   | [], _ => none
   | c :: cs, t => if c.tag = t then some c.fields else ctorsFields cs t
 
+theorem ctorsFields_cons (ctor : CtorDecl) (rest : List CtorDecl) (tag : Nat) :
+    ctorsFields (ctor :: rest) tag = (if ctor.tag = tag then some ctor.fields else ctorsFields rest tag) := rfl
+
 def TypeTable.ctorFields (tys : TypeTable) (T : String) (tag : Nat) : Option (List String) :=
   (tys.lookup T).bind fun ctors => ctorsFields ctors tag
 

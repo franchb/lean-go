@@ -175,10 +175,11 @@ def deriveOne (T : Name) : CommandElabM Unit := do
       tacs := tacs.push (← `(tactic| obtain ⟨$(xs[i]!), $rflId:ident⟩ := $realizer))
     tacs := tacs.push (← `(tactic| exact ⟨@$(mkCIdent c.name) $xs*, rfl⟩))
     caseTacs := caseTacs.push (← `(tactic| ($tacs;*)))
-  -- nest: split at hTs; · case_i; · (split at hTs ...)
+  -- Expose one constructor lookup per split. Expanding every remaining lookup
+  -- at once repeatedly traverses the entire suffix of a large constructor list.
   let mut proof ← `(tactic| cases hTs)
   for t in caseTacs.reverse do
-    proof ← `(tactic| (split at hTs; (next => $t:tactic); (next => $proof:tactic)))
+    proof ← `(tactic| (rw [$(V `ctorsFields_cons):ident] at hTs; split at hTs; (next => $t:tactic); (next => $proof:tactic)))
   let Tstr := Syntax.mkStrLit T.toString
   elabCommand (← `(command|
     theorem $realId (tys : $(V `TypeTable)) ($hId : $(V `Subtable) ($declsTerm) tys) :
@@ -186,7 +187,7 @@ def deriveOne (T : Name) : CommandElabM Unit := do
       have hT : $(V `TypeTable.lookup) tys $Tstr = some ($declId).ctors := $hId $declId (by simp)
       apply $(V `Realizes.of_ctors) tys $Tstr ($declId).ctors hT rfl
       intro tag Ts fs hTs ih hfs
-      simp only [$declId:ident, $(V `ctorsFields):ident] at hTs
+      dsimp only [$declId:ident] at hTs
       ($proof:tactic)))
   elabCommand (← `(command|
     instance : $(V `IRType) $Tid where
