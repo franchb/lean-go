@@ -84,6 +84,48 @@ roots carry their Lean binder names where Go allows them (`state`,
 `bytes`); helper parameters and locals are numbered by IR variable (`v1`,
 `v7`). See [Names](#names).
 
+### Returning a state and an ordered action sequence
+
+A root with result type `State × List Action` currently receives the
+`unsupported_type` diagnostic. Both `Prod` and `List` in that result are
+parametric. A concrete result type lets a caller keep this interface in its
+application while using the existing first-order extraction profile.
+
+```lean
+namespace Light
+
+inductive State where | off | on
+inductive Action where | click | ring
+inductive Actions where | nil | cons : Action → Actions → Actions
+structure Result where
+  state : State
+  actions : Actions
+
+def stepResult (state : State) : Result :=
+  match state with
+  | .off => ⟨.on, .cons .click (.cons .ring .nil)⟩
+  | .on => ⟨.off, .nil⟩
+
+def Actions.toList : Actions → List Action
+  | .nil => []
+  | .cons head tail => head :: tail.toList
+
+def step (state : State) : State × List Action :=
+  let r := stepResult state
+  (r.state, r.actions.toList)
+
+end Light
+```
+
+Extract `Light.stepResult` with native mode and `--validate require`. Use
+`Light.step` in the source theorems so the action order has a single
+definition. Go receives a result struct and an immutable recursive handle.
+A caller can traverse `AsCons()` until `IsNil()`, appending each head to its
+own slice. Keep a public Go adapter outside the directory inventoried by the
+generated manifest. The source proof and IR validation cover the concrete
+root. Compare the adapter's next state and complete action sequence with the
+Lean reference in the consumer tests.
+
 ### Names
 
 **Exported names.** A type, constructor function, method or root takes the
