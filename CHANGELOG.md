@@ -8,7 +8,11 @@ same tag or commit.
 
 ## Unreleased
 
-Development changes after `v0.1.0-alpha.18` will appear here.
+Development changes after `v0.1.0-alpha.19` will appear here.
+
+## v0.1.0-alpha.19 (2026-12-02)
+
+The producer handles shared defaults for payload-carrying constructors. Translation validation derives larger enum encodings one constructor at a time. [Release notes](docs/releases/v0.1.0-alpha.19.md)
 
 ## v0.1.0-alpha.18 (2026-12-02)
 
