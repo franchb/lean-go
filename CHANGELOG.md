@@ -6,6 +6,10 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
+## Unreleased
+
+Development changes after `v0.1.0-alpha.18` will appear here.
+
 ## v0.1.0-alpha.18 (2026-12-02)
 
 The extractor now accepts exhaustive enum matches when Lean combines several

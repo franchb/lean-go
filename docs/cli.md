@@ -24,8 +24,8 @@ when `GOBIN` is unset; `go build -o DIR/lean-go ./cmd/lean-go` writes it
 elsewhere. `lean-go version` prints the tool version, the Go release that
 built it and the digest of its pipeline sources. The version is the Go module
 tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`.
-This release reports `0.1.0-alpha.18`. Development builds append `.dev` to
-the latest release version. When Go recorded a module version in
+This checkout reports `0.1.0-alpha.18.dev`. Development builds append `.dev`
+to the latest release version. When Go recorded a module version in
 the binary, that follows in parentheses: the tag after
 `go install ...@<tag>`, a pseudo-version after `go build` in a checkout.
 `lean-go doctor` checks the Go release, Lean, Lake and the producer cache, and
