@@ -281,7 +281,7 @@ To generate, you also need Lean 4.36.0 at commit
 embedded in the binary, so the command installs like any Go program:
 
 ```sh
-go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.17
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.18
 lean-go doctor
 ```
 
