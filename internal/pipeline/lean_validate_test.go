@@ -251,3 +251,31 @@ end Door
 		}
 	}
 }
+
+func TestRequireValidatesSharedPayloadDefault(t *testing.T) {
+	requireValidate(t)
+	source := t.TempDir()
+	writeText(t, filepath.Join(source, "Upload.lean"), `namespace Upload
+inductive Input where
+  | ack (part : UInt32) (attempt : UInt64)
+  | sent (attempt : UInt64)
+  | pause
+  | cancel (part : UInt32)
+def token (event : Input) (old : UInt64) : UInt64 :=
+  match event with
+  | .ack _ _ => old
+  | .sent attempt => attempt
+  | .pause => old
+  | .cancel _ => old
+end Upload
+`)
+	result, err := generateExample(t, validationExample{"upload", source, "Upload", []string{"Upload.token"}}, t.TempDir(), &ValidationOptions{Mode: ValidateRequire})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"op":"join"`, `"op":"jump"`, `"constructor":"Upload.Input.ack"`, `"constructor":"Upload.Input.cancel"`} {
+		if !bytes.Contains(result.IR, []byte(want)) {
+			t.Errorf("missing %s in shared payload branches", want)
+		}
+	}
+}

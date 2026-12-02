@@ -349,13 +349,11 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
     let (id, actual) ← lookup scope discr
     let resultRep ← representation result
     unless actual == ty && (← typeKey resultType) == resultRep.mono do throwError "Cases type mismatch"
-    -- Lean can coalesce equal enum branches into a single trailing default.
+    -- Lean can coalesce alternatives that ignore their fields into a trailing default.
     -- Encode its body once, outside the case, and jump to it for the missing tags.
     let (explicit, fallback) ← match alts.back? with
       | some (.default body) => do
         unless alts.size ≤ ctors.length do throwError "Redundant default alternative"
-        for ctor in ctors do
-          unless (← getConstInfoCtor ctor).numFields == 0 do throwError "Default requires an enumeration"
         let target ← freshId
         let defaultBody ← encode body scope joins result (depth + 1)
         pure (alts.pop, some (target, defaultBody))
@@ -393,7 +391,11 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
         unless seen.contains ctor do
           charge
           instruction (depth + 1)
-          branches := branches.push (obj [("constructor", str ctor.toString), ("params", .arr #[]),
+          let (_, fields) ← constructor ctor
+          -- The default has no field variables in scope. Bind each source field
+          -- at its declared type for the exhaustive IR case, then discard it.
+          let binders ← fields.mapM fun field => do return (← fresh field).2
+          branches := branches.push (obj [("constructor", str ctor.toString), ("params", toJson binders),
             ("body", obj [("op", str "jump"), ("target", toJson target), ("args", .arr #[])])])
       return obj [("op", str "join"), ("join", obj [("id", toJson target), ("params", .arr #[]),
         ("body", body)]), ("next", casesIR branches)]
