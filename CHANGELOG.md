@@ -6,9 +6,11 @@ tags. Each entry links to the full release notes in
 tied to the version that produced them; pair examples and the tool from the
 same tag or commit.
 
-## Unreleased
+## v0.1.0-alpha.18 (2026-12-02)
 
-Changes on the development branch since `v0.1.0-alpha.17`: none yet.
+The extractor now accepts exhaustive enum matches when Lean combines several
+constructors with identical branches into one default arm. This lets state
+machines share transitions across events. [Release notes](docs/releases/v0.1.0-alpha.18.md)
 
 ## v0.1.0-alpha.17 (2026-11-29)
 

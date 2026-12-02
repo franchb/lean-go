@@ -13,7 +13,7 @@ with elan, then install lean-go, from the release tag or from a checkout:
 
 ```sh
 elan toolchain install leanprover/lean4:v4.36.0
-go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.17   # the release
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.18   # the release
 go install ./cmd/lean-go                                            # or: the checkout you are in
 lean-go version
 lean-go doctor
@@ -23,10 +23,9 @@ lean-go doctor
 when `GOBIN` is unset; `go build -o DIR/lean-go ./cmd/lean-go` writes it
 elsewhere. `lean-go version` prints the tool version, the Go release that
 built it and the digest of its pipeline sources. The version is the Go module
-tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`;
-between releases it is the latest release with `.dev` appended
-(`0.1.0-alpha.17.dev` in this checkout), which sorts after that release and
-before the next. When Go recorded a module version in
+tag in [SemVer](https://semver.org/spec/v2.0.0.html) form without its `v`.
+This release reports `0.1.0-alpha.18`. Development builds append `.dev` to
+the latest release version. When Go recorded a module version in
 the binary, that follows in parentheses: the tag after
 `go install ...@<tag>`, a pseudo-version after `go build` in a checkout.
 `lean-go doctor` checks the Go release, Lean, Lake and the producer cache, and

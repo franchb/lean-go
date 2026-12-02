@@ -10,7 +10,7 @@ on `PATH`.
 From the release tag, or from a lean-go checkout with `go install ./cmd/lean-go`:
 
 ```sh
-go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.17
+go install github.com/franchb/lean-go/cmd/lean-go@v0.1.0-alpha.18
 lean-go doctor
 ```
 
