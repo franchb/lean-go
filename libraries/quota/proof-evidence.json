@@ -88,7 +88,7 @@
     }
   ],
   "contract_sha256": "480824820e5d9ca89b8d28fdbc62c4e01aa70dd9e4fdce548ab7eacbf918caef",
-  "generated_manifest_sha256": "6d91d95e0579386a6f8d4acd37cd1d4dd79b8e1127988364d7cd82f8d7bc2c0b",
+  "generated_manifest_sha256": "eea737117b7a63a56c3b9d82a2a9dfcce2a7d65a48d4dff0773fec463c1389f7",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Quota",

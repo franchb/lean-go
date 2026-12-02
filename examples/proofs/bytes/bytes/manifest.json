@@ -3,7 +3,7 @@
   "generator": "lean-go-modulegen/v20",
   "generator_source_sha256": "712a517a0ecd7f079b5ddd54c5b22ea8048fca61b945d3d7a0fb8366a14c98c4",
   "validator_source_sha256": "aa4abf81bef5bc7bb1fe0b283fa1bf27caf0c19b202ec55d6b34f85a56d03907",
-  "ir_sha256": "87b984e0aad3262763f8aca6fc48497ee3e1296ae1ae782fe25bf2faf1f33254",
+  "ir_sha256": "0c21e1895e1a22066e3c5ea28f44ae8f73ffd576ae90a0c47c1724c8c970a6ac",
   "program": {
     "schema": "lean-go-ir/v25",
     "profile": "pure-module/v22",
@@ -26,7 +26,7 @@
     "inputs": {
       "producer/LeanGo/Module/Audit.lean": "5f4fa0a55452f23d95e39cce0a9f3754969cc5af110b2b2b1ca6cb08e4e82191",
       "producer/LeanGo/Module/Diagnostics.lean": "f0c088bc2d62384fcaaf89c371e15d36d2cb974c37b4f87415e9529a27e689e7",
-      "producer/LeanGo/Module/Export.lean": "2c84d0369c5a35f7255361e3400558bac877dda04164d408186de9f8005b418a",
+      "producer/LeanGo/Module/Export.lean": "2102d9070c9c5efd77bfbd67f27a4572b97f532a7b043f3c5134ab5e1ae57397",
       "producer/LeanGo/Module/Local.lean": "d6627c4d0914845b1b0a0d4649dddae2a26de3a227a6191102fcd3fc238a5e41",
       "producer/LeanGo/Module/LocalObserve.lean": "e4de5b26e9771e848eb1cd511b0a8b0ba649eb8caddee38b7f66e4a1c6ff193b",
       "producer/LeanGo/Module/LocalSource.lean": "e9b972aefa251c13302cd57841f0eb8dc0c4a70b7d8b188b46cf6e9ebd78c092",
