@@ -31,7 +31,7 @@
     }
   ],
   "contract_sha256": "fcfe62273f3dc4e23cd5c5f87ebb0a6e8b5e464f6d148cb540bca02eb0c1990d",
-  "generated_manifest_sha256": "75625054eaca5519c8ac4032f5831d8d8987d007253089726aebbd61a5926bbc",
+  "generated_manifest_sha256": "f1fab585aaa0e4a4bbeb4a20c41ba92e0359394a2301f86ffdce08cf518a2fa0",
   "generated_mode": "native",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",

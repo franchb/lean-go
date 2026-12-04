@@ -83,7 +83,7 @@
     }
   ],
   "contract_sha256": "e387d4f017a64c954b3fab2b8b4262a167f4d00b50bd52f3b94cdbdab0c5e513",
-  "generated_manifest_sha256": "2ef649268aae6a5277e36e9cc59663c462e63efe3fe9215a821b0b6e998c76c0",
+  "generated_manifest_sha256": "80ab5dc1307406e3e76bb2a2b02d4eb4eb44dde7c6dd9f131f5665401e6d211f",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "HeaderCodec",
