@@ -8,7 +8,7 @@ same tag or commit.
 
 ## Unreleased
 
-Development changes after `v0.1.0-alpha.19` will appear here.
+When the source audit rejects a compiler-generated `ctorIdx` from a sparse wildcard match, the diagnostic now suggests a definition-scoped workaround. [Diagnostic guide](docs/diagnostics.md)
 
 ## v0.1.0-alpha.19 (2026-12-02)
 

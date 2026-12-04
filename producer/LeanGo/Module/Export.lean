@@ -2,6 +2,7 @@ module
 public meta import LeanGo.Module.Audit
 public meta import LeanGo.Module.Records
 public meta import Lean.Compiler.LCNF
+public meta import Lean.Meta.Constructions.CtorIdx
 public meta section
 open Lean Elab Command Meta
 open Lean.Compiler.LCNF
@@ -509,6 +510,13 @@ def rewriteJson (r : Rewrite) : CoreM Json := do
   return obj [("source", str r.source.toString), ("target", str r.target.toString),
     ("theorem", str r.theoremName.toString), ("axioms", toJson (axioms.toList.map Name.toString))]
 
+private def dependencyHint (env : Environment) (name : Name) : String :=
+  if (Lean.isCtorIdxCore? env name).isSome &&
+      Lean.Compiler.getImplementedBy? env name == some (name.str "_impl") then
+    "If a wildcard match introduced this constructor index, put `set_option backward.match.sparseCases false in` immediately before the definition containing the match, or write each constructor case explicitly."
+  else
+    "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile."
+
 def auditSource (roots : List Name) : CoreM (Json × Json) := do
   let env ← getEnv
   let records := provenanceExt.getState env
@@ -537,7 +545,7 @@ def auditSource (roots : List Name) : CoreM (Json × Json) := do
           let issues := numericBoundaryIssues env n
           unless issues.isEmpty do reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"Numeric source audit rejected: {issues}"
         else if (getExternAttrData? env n).isSome then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"extern source dependency: {n}"
-        if (Lean.Compiler.getImplementedBy? env n).isSome then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"implemented_by source dependency: {n}"
+        if (Lean.Compiler.getImplementedBy? env n).isSome then reject "source_audit" (dependencyHint env n) m!"implemented_by source dependency: {n}"
         if Lean.hasInitAttr env n then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"initialized source dependency: {n}"
         let activeRewrite? := ((Lean.Compiler.CSimp.ext.getState env).map.find? n).map fun e =>
           { source := n, target := e.toDeclName, theoremName := e.thmName : Rewrite }
@@ -556,7 +564,9 @@ def auditSource (roots : List Name) : CoreM (Json × Json) := do
             ("dependencies", toJson #[evidence.owner.toString]), ("rewrites", .arr #[])]
           pending := evidence.owner :: pending
         else if let some record := records.find? n then
-          unless record.issues.isEmpty do withDeclaration (record.issueOrigin.getD n) do reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"Source audit rejected {n}: {record.issues}"
+          unless record.issues.isEmpty do
+            let origin := record.issueOrigin.getD n
+            withDeclaration origin do reject "source_audit" (dependencyHint env origin) m!"Source audit rejected {n}: {record.issues}"
           let mut evidence := #[]
           for rewrite in sortRewrites record.rewrites do
             evidence := evidence.push (← rewriteJson rewrite)

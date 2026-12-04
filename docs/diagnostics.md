@@ -51,6 +51,8 @@ exception is a build failure. It must **never count as an expected admission
 rejection** in compatibility tests. Other existing invariant failures may also
 remain build failures until their deliberate rejection site supplies a code.
 
+A wildcard over an inductive type can make Lean's sparse match compiler introduce a constructor index such as `Action.ctorIdx`. The source audit rejects its compiler replacement. When the hint identifies this case, put `set_option backward.match.sparseCases false in` immediately before the Lean definition containing the match. This selects ordinary case splitting for that definition. Run generation again with `--validate require` to check the result.
+
 Locations refer to original files relative to the source snapshot. Lean's
 imported declaration metadata supplies the name's selection range. For generated
 helpers lacking their own range, validated compiler ownership may supply a
