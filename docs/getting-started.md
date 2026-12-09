@@ -35,6 +35,26 @@ The program prints `clamp(7, 42) = 7`, `clamp(100, 42) = 42` and
 `clamp(18446744073709551615, 42) = 42`. Its `README.md` explains the Lean
 source, the three theorems and both generated packages.
 
+## Start a proof project
+
+`lean-go init` writes the clamp example's Lean source, proofs and proof
+contract to a new directory, and prints the two commands that generate the
+package with required translation validation and check the proofs:
+
+```sh
+lean-go init my-proofs
+cd my-proofs
+lean-go generate --source-dir source --module Clamp --root Clamp.clamp \
+  --out clampnative --ir-output clamp.ir.json --validate require
+lean-go check-proofs --contract proof-contract.json \
+  --manifest clampnative/manifest.json --output proof-evidence.json \
+  --require-validation clamp.validation.json --revalidate
+```
+
+Then change `source/` and the contract to your own function and statements
+([proof contracts](proof-contracts.md)). The directory must not exist or must
+be empty; `init` never overwrites a file.
+
 ## Extract your own module
 
 In a new directory, create `counter-example/lean/Counter.lean`:

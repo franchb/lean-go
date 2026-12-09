@@ -10,6 +10,9 @@ same tag or commit.
 
 Development changes after `v0.1.0-alpha.20`:
 
+- `lean-go init DIR` writes a starter proof project, the clamp example's
+  source, proofs and contract, to a new or empty directory and prints the
+  `generate` and `check-proofs` commands to run next.
 - Proof evidence moves to `lean-go-proof-evidence/v5` (`v6` for
   compositions). It records `validation` (`none`, `report` or
   `revalidated`, from `--require-validation` and `--revalidate`), `sandbox`
