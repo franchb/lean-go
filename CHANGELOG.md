@@ -23,6 +23,15 @@ Development changes after `v0.1.0-alpha.20`:
   bubblewrap on Linux (no network, read-only host, hidden home and temporary
   directories, only the private workspace writable) and records
   `"sandbox": "bwrap"`. It fails if `bwrap` is unavailable.
+- `go run ./cmd/lean-go-dev binary-differential` builds a native Lean
+  executable from the sources of the clamp, flags, words and CRC-16 demos
+  and a Go consumer of their tracked packages, cross-compiled with
+  reproducible flags for eight Linux targets (amd64 v1 and v3, 386, arm64,
+  arm, riscv64, ppc64le, s390x). Binaries run on the host or under qemu
+  user-mode emulation, and every Go API's result is compared with Lean's on
+  boundary and seeded random cases. Targets that cannot run are reported,
+  and `--require-run` makes them fail. `LEAN_GO_BINARY_DIFFERENTIAL=1`
+  enables its test ([binary-level differential testing](docs/binary-differential.md)).
 - `lean-go attest` builds a main package twice from copies of its module,
   each with a fresh build cache (`CGO_ENABLED=0`, `-trimpath`,
   `-buildvcs=false`, `-ldflags=-buildid=`, `GOTOOLCHAIN=local`), requires
