@@ -123,3 +123,42 @@ func TestTrustedListOrderIsStable(t *testing.T) {
 		t.Fatal(a, b)
 	}
 }
+
+func TestSandboxFailsClosedWithoutBwrap(t *testing.T) {
+	old := lookPath
+	lookPath = func(name string) (string, bool) {
+		if name == "bwrap" {
+			return "", false
+		}
+		return name, true
+	}
+	t.Cleanup(func() { lookPath = old })
+	_, err := newProofSandbox()
+	if err == nil {
+		t.Fatal("sandbox accepted without bwrap")
+	}
+	f := newContractFixture(t)
+	calls := fakeProve(t, nil)
+	opts := evidenceOptions(f, "output", filepath.Join(f.root, "proof-evidence.json"))
+	opts.Sandbox = SandboxBwrap
+	if _, err := CheckProofs(opts); err == nil || *calls != 0 {
+		t.Fatalf("check ran without bwrap: %v, %d proof runs", err, *calls)
+	}
+	if exists(opts.Output) {
+		t.Fatal("evidence written without the requested sandbox")
+	}
+}
+
+func TestSandboxWrapsCommands(t *testing.T) {
+	var none *proofSandbox
+	if got := none.wrap([]string{"lake", "build"}, "/w", nil); !reflect.DeepEqual(got, []string{"lake", "build"}) {
+		t.Fatal(got)
+	}
+	s := &proofSandbox{bwrap: "/usr/bin/bwrap", hidden: []string{"/home/u", "/tmp"}, toolchain: []string{"/home/u/.elan"}}
+	got := strings.Join(s.wrap([]string{"lake", "build"}, "/tmp/w", []string{"/tmp/ro"}), " ")
+	want := "/usr/bin/bwrap --unshare-all --die-with-parent --new-session --ro-bind / / --tmpfs /home/u --tmpfs /tmp " +
+		"--ro-bind /home/u/.elan /home/u/.elan --bind /tmp/w /tmp/w --ro-bind /tmp/ro /tmp/ro --dev /dev --proc /proc --chdir /tmp/w -- lake build"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+}
