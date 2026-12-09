@@ -66,8 +66,16 @@ Taken from the README and
 From [what it does not guarantee](docs/proof-contracts.md#what-it-does-not-guarantee):
 
 - **Hostile I/O during the proof build.** Lean code runs while the workspace
-  is built, with your permissions, and there is no sandbox. Check untrusted
-  proofs in a disposable container or virtual machine.
+  is built, with your permissions, and by default there is no sandbox. The
+  opt-in `check-proofs --sandbox` (Linux, needs bubblewrap) narrows this: no
+  network, a read-only host file system, empty home and temporary
+  directories, and only the private proof workspace writable. It does not
+  hide host files you can read, it does not cover the `--revalidate` run or
+  `lean-go generate`, and it is off unless you pass it; the evidence records
+  `"sandbox": "bwrap"` when it was used ([details](docs/proof-contracts.md#what-it-does-not-guarantee)).
+  The sandbox tests skip where bubblewrap is unavailable, so a CI run does not
+  show they ran unless it installs bubblewrap. Check untrusted proofs in a
+  disposable container or virtual machine.
 - **Resource exhaustion.** Each Lean process is stopped after 300 seconds; a
   hostile proof can still make a check slow.
 - **Wrong specifications.** The kernel shows that a theorem proves the
