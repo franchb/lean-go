@@ -339,8 +339,14 @@ byte for byte. A package from another lean-go version is refused with a hint
 to regenerate it. Native evidence records `"generated_mode": "native"`. It belongs outside
 source, proof and generated directories. These are Lean source proofs with
 **tested, trusted extraction**, not an end-to-end compiler-correctness proof.
-The build of the proof workspace runs your Lean code without a sandbox; check
-untrusted proofs in a disposable container or virtual machine.
+The build of the proof workspace runs your Lean code with your permissions.
+On Linux, `--sandbox` runs the build and the checker under bubblewrap
+(`bwrap`): no network, the host file system read-only, home and temporary
+directories hidden, only the private workspace writable. It fails if `bwrap`
+is unavailable and is recorded in the evidence; see
+[what it does not guarantee](proof-contracts.md#what-it-does-not-guarantee)
+for its limits. Otherwise check untrusted proofs in a disposable container or
+virtual machine.
 
 The binary embeds the producer sources and the compiler pin, and the Go
 emitters, validators and templates are compiled into it. Each invocation

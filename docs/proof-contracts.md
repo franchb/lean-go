@@ -304,7 +304,7 @@ result to arbitrary chunk boundaries in the proof module.
 bytes, logical project/tool input hashes, the selected module and roots,
 manifest hash, theorem and expected names, statements and axiom
 dependencies, plus `validation` (`none`, `report` or `revalidated`),
-`sandbox` (`none` today) and a `trusted` list of what this evidence does not
+`sandbox` (`none`, or `bwrap` with `--sandbox`) and a `trusted` list of what this evidence does not
 establish. Evidence for a native package also records
 `"generated_mode": "native"`, as does a native component's entry in
 composition evidence; metered evidence has no mode field. The short
@@ -366,19 +366,30 @@ exactly what this lean-go generates from the hash-bound runtime sources.
 
 ### What it does not guarantee
 
-- **Hostile I/O during the build is not contained.** Lean code runs while the
-  workspace is built, with your permissions; there is no sandbox. Such code
-  can read and write files and start processes. The checks above take away
-  the easy routes: it cannot replace the checker, which does not exist yet
-  and is then written elsewhere; it cannot change the snapshotted sources or
-  the runtime `.olean` files without failing the check; `.olean` files that it
-  writes for toolchain module names are not read. It can still write crafted
+- **Hostile I/O during the build is not contained by default.** Lean code
+  runs while the workspace is built, with your permissions. Such code can
+  read and write files and start processes. With `--sandbox` (Linux, needs
+  bubblewrap), the build and the checker run under `bwrap` in new
+  namespaces with no network; the host file system is mounted read-only,
+  your home and temporary directories are replaced by empty in-memory ones
+  (the Lean toolchain is mounted read-only again), only the private proof
+  workspace is writable, and processes the build starts end with it. The
+  check fails if `bwrap` is missing or cannot start, and the evidence records
+  `"sandbox": "bwrap"`. Even then, other host files you can read stay
+  readable inside the sandbox, the writable workspace is re-verified as
+  described above rather than protected, and the validation that
+  `--revalidate` runs and `lean-go generate` are not sandboxed. In both
+  modes the checks above take away the easy routes: build code cannot
+  replace the checker, which does not exist yet and is then written
+  elsewhere; it cannot change the snapshotted sources or the runtime
+  `.olean` files without failing the check; `.olean` files that it writes
+  for toolchain module names are not read. It can still write crafted
   `.olean` files for proof or contract modules (they are replayed like any
   other, and the recorded statement shows what was checked, but the `.olean`
-  reader is not hardened against malformed files), modify the toolchain
-  installation or other files it can write, or leave a process running that
-  changes files after a check has passed. Check untrusted proofs in a
-  disposable container or virtual machine.
+  reader is not hardened against malformed files). Without `--sandbox` it
+  can also modify the toolchain installation or other files it can write, or
+  leave a process running that changes files after a check has passed;
+  check untrusted proofs in a disposable container or virtual machine.
 - **The runtime sources and the toolchain are trusted.** Runtime modules are
   elaborated with macros and initializers enabled, as for extraction, and
   are built in the same workspace before the proofs. The Lean kernel, the

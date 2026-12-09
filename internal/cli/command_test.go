@@ -93,7 +93,14 @@ func TestProofPathsAndModeAreForwarded(t *testing.T) {
 			t.Fatal(seen)
 		}
 	}
+	runMain("check-proofs", "--contract", "c", "--manifest", "m", "--output", "o", "--sandbox")
+	if seen.Sandbox != pipeline.SandboxBwrap {
+		t.Fatal(seen)
+	}
 	runMain("check-proofs", "--contract", "c", "--component-manifest", "a", "x.json", "--component-manifest", "b", "y.json", "--output", "o")
+	if seen.Sandbox != pipeline.SandboxNone {
+		t.Fatal(seen)
+	}
 	if !slices.Equal(seen.ComponentManifests, [][2]string{{"a", "x.json"}, {"b", "y.json"}}) || seen.Manifest != "" {
 		t.Fatal(seen)
 	}

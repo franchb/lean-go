@@ -60,7 +60,7 @@ const (
 )
 
 var validationRank = map[string]int{EvidenceValidationNone: 0, EvidenceValidationReport: 1, EvidenceValidationRevalidated: 2}
-var sandboxRank = map[string]int{SandboxNone: 0}
+var sandboxRank = map[string]int{SandboxNone: 0, SandboxBwrap: 1}
 
 // EvidenceConditions are the checks besides the source theorems that a
 // check-proofs run established and its evidence records.
@@ -104,8 +104,17 @@ func (c EvidenceConditions) trusted() []string {
 	out = append(out, "IR-to-Go emitter and generated runtime (tested)", "Go compiler")
 	if c.Sandbox == SandboxNone {
 		out = append(out, "host during the proof build (not sandboxed)")
+	} else {
+		out = append(out, "bubblewrap and the host kernel (proof build sandbox)")
 	}
 	return out
+}
+
+func (c EvidenceConditions) newSandbox() (*proofSandbox, error) {
+	if c.Sandbox == SandboxBwrap {
+		return newProofSandbox()
+	}
+	return nil, nil
 }
 
 func (c EvidenceConditions) record(record *Object) {
@@ -130,7 +139,7 @@ func (c EvidenceConditions) Summary(claims int) string {
 	if c.Sandbox == SandboxNone {
 		b.WriteString("  Proof build sandbox: none; build untrusted proofs in a disposable container or VM.\n")
 	} else {
-		fmt.Fprintf(&b, "  Proof build sandbox: %s.\n", c.Sandbox)
+		b.WriteString("  Proof build sandbox: bwrap (no network; home and temporary directories hidden; only the private workspace writable).\n")
 	}
 	b.WriteString("  Trusted: " + strings.Join(c.trusted(), "; ") + ".")
 	return b.String()
@@ -141,6 +150,8 @@ func (c EvidenceConditions) Summary(claims int) string {
 type toolInputs struct {
 	checker []byte
 	digests map[string]string
+	// sandbox runs the proof build and the checker; nil runs them directly.
+	sandbox *proofSandbox
 }
 
 func proofTools() (*toolInputs, error) {
@@ -155,7 +166,7 @@ func proofTools() (*toolInputs, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &toolInputs{checker, map[string]string{
+	return &toolInputs{checker: checker, digests: map[string]string{
 		checkerInput: Digest(checker), toolchainInput: Digest(pin),
 		ToolInput: SourceDigest(), ProofToolInput: ProofSourceDigest(),
 	}}, nil
@@ -318,6 +329,16 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if !okLean || !okLake {
 		return nil, exportError("pinned Lean and Lake executables must be available on PATH")
 	}
+	if tools.sandbox != nil {
+		// Run outside the sandbox: it runs no project code.
+		prefix, err := run([]string{lean, "--print-prefix"}, "", env)
+		if err != nil {
+			return nil, err
+		}
+		if err := tools.sandbox.prepare(lean, lake, prefix, env); err != nil {
+			return nil, err
+		}
+	}
 	directory, err := os.MkdirTemp("", "lean-go-source-proofs-")
 	if err != nil {
 		return nil, err
@@ -340,7 +361,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 		}
 	}
 	for _, command := range [][]string{{lean, "--version"}, {lake, "env", "lean", "--version"}} {
-		text, err := run(command, workspace, env)
+		text, err := run(tools.sandbox.wrap(command, workspace, nil), workspace, env)
 		if err != nil {
 			return nil, err
 		}
@@ -354,7 +375,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	// The trusted runtime modules are built first and alone; their .olean
 	// files must be unchanged once the untrusted proof modules have been built.
 	lib := filepath.Join(workspace, ".lake", "build", "lib", "lean")
-	if _, err := run(append([]string{lake, "build"}, sortedKeys(project.Runtime)...), workspace, env); err != nil {
+	if _, err := run(tools.sandbox.wrap(append([]string{lake, "build"}, sortedKeys(project.Runtime)...), workspace, nil), workspace, env); err != nil {
 		return nil, err
 	}
 	if err := verifyProofWorkspace(workspace, files); err != nil {
@@ -364,7 +385,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if err != nil {
 		return nil, err
 	}
-	if _, err := run(append([]string{lake, "build"}, sortedKeys(modules)...), workspace, env); err != nil {
+	if _, err := run(tools.sandbox.wrap(append([]string{lake, "build"}, sortedKeys(modules)...), workspace, nil), workspace, env); err != nil {
 		return nil, err
 	}
 	if err := verifyProofWorkspace(workspace, files); err != nil {
@@ -384,7 +405,9 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if err := writeExclusive(checker, tools.checker); err != nil {
 		return nil, err
 	}
-	output, err := run(checkerCommand(lean, checker, lib, sortedKeys(modules), claims), stage, env)
+	// The checker gets the workspace read-only; its directory is writable
+	// but holds only the staged checker.
+	output, err := run(tools.sandbox.wrap(checkerCommand(lean, checker, lib, sortedKeys(modules), claims), stage, []string{workspace}), stage, env)
 	if err != nil {
 		return nil, err
 	}
@@ -461,6 +484,9 @@ func EvidenceWith(contractPath, manifestPath string, conditions EvidenceConditio
 	if err != nil {
 		return nil, nil, err
 	}
+	if tools.sandbox, err = conditions.newSandbox(); err != nil {
+		return nil, nil, err
+	}
 	manifest, mode, err := verifyPackage(manifestPath, contract, project, compiler)
 	if err != nil {
 		return nil, nil, err
@@ -533,6 +559,9 @@ func CompositionEvidenceWith(c *Composition, bindings map[string]string, conditi
 	}
 	tools, err := proofTools()
 	if err != nil {
+		return nil, err
+	}
+	if tools.sandbox, err = conditions.newSandbox(); err != nil {
 		return nil, err
 	}
 	project, components, err := compositionInputs(c, bindings, compiler, true)
@@ -630,6 +659,9 @@ type CheckProofsOptions struct {
 	// empty). It is recorded, not checked, here: the command line sets it
 	// only after --require-validation (and --revalidate) succeeded.
 	Validation string
+	// Sandbox selects how the proof build runs: SandboxNone (or empty) or
+	// SandboxBwrap, which fails when bubblewrap is not available.
+	Sandbox string
 }
 
 // recordedConditions picks the conditions fresh evidence is built with when
@@ -679,7 +711,7 @@ func CheckProofs(opts CheckProofsOptions) (string, error) {
 	if path == "" {
 		path = opts.Evidence
 	}
-	conditions, err := EvidenceConditions{Validation: opts.Validation}.normalized()
+	conditions, err := EvidenceConditions{Validation: opts.Validation, Sandbox: opts.Sandbox}.normalized()
 	if err != nil {
 		return "", err
 	}

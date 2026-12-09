@@ -16,6 +16,10 @@ Development changes after `v0.1.0-alpha.20`:
   (`none`) and a `trusted` list. Evidence from `v1`–`v4` is refused with a
   hint to regenerate. `check-proofs` prints a short summary of what the
   evidence establishes and what remains trusted after its first line.
+- `check-proofs --sandbox` builds the proofs and runs the checker under
+  bubblewrap on Linux (no network, read-only host, hidden home and temporary
+  directories, only the private workspace writable) and records
+  `"sandbox": "bwrap"`. It fails if `bwrap` is unavailable.
 
 ## v0.1.0-alpha.20 (2026-12-04)
 
