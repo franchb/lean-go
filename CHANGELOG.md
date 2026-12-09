@@ -32,6 +32,15 @@ Development changes after `v0.1.0-alpha.20`:
   boundary and seeded random cases. Targets that cannot run are reported,
   and `--require-run` makes them fail. `LEAN_GO_BINARY_DIFFERENTIAL=1`
   enables its test ([binary-level differential testing](docs/binary-differential.md)).
+- `lean-go attest` builds a main package twice from copies of its module,
+  each with a fresh build cache (`CGO_ENABLED=0`, `-trimpath`,
+  `-buildvcs=false`, `-ldflags=-buildid=`, `GOTOOLCHAIN=local`), requires
+  identical bytes and writes an in-toto statement
+  (`lean-go-binary-attestation/v1`) binding the binary's SHA-256 to the
+  module files, a generated package that matches its manifest, the v5 proof
+  evidence naming that manifest and the Go release. `--verify` rebuilds and
+  compares. This records provenance; the Go compiler stays trusted
+  ([binary attestations](docs/binary-attestation.md)).
 
 ## v0.1.0-alpha.20 (2026-12-04)
 

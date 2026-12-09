@@ -34,6 +34,7 @@ commands:
   emit          IR file -> Go package
   check-proofs  freshly check source proofs and bind evidence to generated Go
   validate      translation-validate an IR file against its Lean sources
+  attest        build a main package reproducibly and attest its provenance
   format        check or generate a wire format from a JSON spec
   regenerate    contributor command: regenerate every tracked artifact
   doctor        check Lean, Lake and the producer cache
@@ -43,7 +44,7 @@ Run 'lean-go <command> --help' for the options of one command.
 `
 
 // Commands lists the subcommand names Main dispatches.
-var Commands = []string{"init", "generate", "emit", "check-proofs", "validate", "format", "regenerate", "doctor", "version", "help"}
+var Commands = []string{"init", "generate", "emit", "check-proofs", "validate", "attest", "format", "regenerate", "doctor", "version", "help"}
 
 // IsCommand reports whether name is a subcommand.
 func IsCommand(name string) bool {
@@ -74,6 +75,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		return checkProofs(rest, stdout, stderr)
 	case "validate":
 		return validateCommand(rest, stdout, stderr)
+	case "attest":
+		return attestCommand(rest, stdout, stderr)
 	case "format":
 		return Format(rest, stdout, stderr)
 	case "regenerate":

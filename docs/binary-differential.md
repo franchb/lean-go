@@ -101,3 +101,7 @@ It is testing, not proof:
   extracts from the same Lean compiler output, so a Lean compiler bug that
   affects both sides alike is not visible here. Translation validation
   addresses that link where it is enabled.
+
+To tie a shipped binary to the checked sources, see
+[binary attestations](binary-attestation.md); that records provenance and is
+a separate check from this one.
