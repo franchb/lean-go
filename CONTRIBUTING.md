@@ -28,7 +28,7 @@ about 3 minutes on a shared 4-core machine, most of it in `integration` and
 Tests that run Lean are enabled by environment variables (`LEAN_GO_MODULES`,
 `LEAN_GO_NATIVE`, `LEAN_GO_REGENERATE`, `LEAN_GO_PROOFS`, `LEAN_GO_QUOTA`,
 `LEAN_GO_FORMATS`, `LEAN_GO_DIFFERENTIAL`, `LEAN_GO_VALIDATE`,
-`LEAN_GO_PARITY`); the Linux extraction job in
+`LEAN_GO_PARITY`, `LEAN_GO_BINARY_DIFFERENTIAL`); the Linux extraction job in
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) sets all of them and
 shows the exact steps. With every variable set, run `go test -p 1` so that
 one Lean build runs at a time; the whole suite then took about 40 minutes on
@@ -37,7 +37,9 @@ change and report in the pull request which checks you ran and which you
 could not.
 
 The developer harnesses are subcommands of `go run ./cmd/lean-go-dev` (`help`
-lists them). After a change to the command line or the proof demos, run the
+lists them). `binary-differential` compares cross-compiled binaries of
+the proof demos with Lean's evaluation, under qemu where it is installed
+([binary-level differential testing](docs/binary-differential.md)). After a change to the command line or the proof demos, run the
 installed-CLI check that the "Installed CLI" workflow runs on Linux and
 Windows:
 
