@@ -28,8 +28,8 @@ pass when it should fail. Examples:
   function for an input a caller can build without `unsafe` or reflection
   ([native-mode guarantees](docs/native-mode.md#guarantees)).
 
-Limits that the documentation already states, such as the unsandboxed proof
-build, are not vulnerabilities by themselves; see
+Limits that the documentation already states, such as the proof build running
+unsandboxed unless you pass `check-proofs --sandbox`, are not vulnerabilities by themselves; see
 [THREAT_MODEL.md](THREAT_MODEL.md). A way to turn one of them into a wrong
 "checked" result is.
 
