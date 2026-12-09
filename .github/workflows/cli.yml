@@ -59,7 +59,7 @@ jobs:
           printf '%s  %s\n' \
             5af5f955df6cfe37082d71c56c7d47fe620faa9f59e14b917b43976c08dc676b \
             "$archive" | sha256sum --check --strict
-          unzip -q "$archive" -d "$RUNNER_TEMP"
+          7z x -y "-o$RUNNER_TEMP" "$archive" > /dev/null
           printf '%s\n' "$RUNNER_TEMP/lean-4.36.0-windows/bin" >> "$GITHUB_PATH"
       - name: Check CLI boundary and the installed-CLI harness
         run: go test -count=1 ./internal/cli/ ./internal/smoke/ ./cmd/lean-go/ ./cmd/lean-go-dev/
