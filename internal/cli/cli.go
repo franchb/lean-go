@@ -355,9 +355,17 @@ func checkProofs(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
+	// Recorded in the evidence only once the requirement above succeeded.
+	validation := pipeline.EvidenceValidationNone
+	if p.has("require-validation") {
+		validation = pipeline.EvidenceValidationReport
+		if p.has("revalidate") {
+			validation = pipeline.EvidenceValidationRevalidated
+		}
+	}
 	summary, err := checkProofsFunc(pipeline.CheckProofsOptions{
 		Contract: p.one("contract"), Manifest: p.one("manifest"), ComponentManifests: p.pairs("component-manifest"),
-		Output: p.one("output"), Evidence: p.one("evidence"),
+		Output: p.one("output"), Evidence: p.one("evidence"), Validation: validation,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "proof check failed: %v\n", err)

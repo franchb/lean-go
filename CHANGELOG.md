@@ -8,7 +8,14 @@ same tag or commit.
 
 ## Unreleased
 
-Development changes after `v0.1.0-alpha.20` will appear here.
+Development changes after `v0.1.0-alpha.20`:
+
+- Proof evidence moves to `lean-go-proof-evidence/v5` (`v6` for
+  compositions). It records `validation` (`none`, `report` or
+  `revalidated`, from `--require-validation` and `--revalidate`), `sandbox`
+  (`none`) and a `trusted` list. Evidence from `v1`–`v4` is refused with a
+  hint to regenerate. `check-proofs` prints a short summary of what the
+  evidence establishes and what remains trusted after its first line.
 
 ## v0.1.0-alpha.20 (2026-12-04)
 

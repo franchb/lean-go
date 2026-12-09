@@ -599,7 +599,8 @@ func TestCheckProofsRequireValidationOption(t *testing.T) {
 	if code != 0 || stdout != want || stderr != "" || calls != 1 {
 		t.Fatalf("%d %q %q %d", code, stdout, stderr, calls)
 	}
-	if seen.Contract != "c.json" || seen.Manifest != quotaManifest || seen.Evidence != "e.json" || seen.Output != "" {
+	if seen.Contract != "c.json" || seen.Manifest != quotaManifest || seen.Evidence != "e.json" || seen.Output != "" ||
+		seen.Validation != pipeline.EvidenceValidationReport {
 		t.Fatalf("%+v", seen)
 	}
 
@@ -911,5 +912,21 @@ func TestRevalidationRefusesAConsistentForgery(t *testing.T) {
 		"(fresh: 4/4 functions proved, 4/4 roots established, 4/4 roots witnessed); it is not the report this lean-go writes for these sources\n"
 	if code != 1 || stdout != "" || stderr != want || *calls != 0 {
 		t.Fatalf("%d %q %q %d", code, stdout, stderr, *calls)
+	}
+}
+
+// The validation level recorded in the evidence follows the options that
+// succeeded before the proof check.
+func TestCheckProofsRecordsRevalidation(t *testing.T) {
+	var seen pipeline.CheckProofsOptions
+	old := checkProofsFunc
+	checkProofsFunc = func(opts pipeline.CheckProofsOptions) (string, error) { seen = opts; return "checked", nil }
+	t.Cleanup(func() { checkProofsFunc = old })
+	result := fresh(t, quotaReport)
+	stubValidate(t, func(pipeline.ValidateOptions) (*pipeline.ValidationResult, error) { return result, nil })
+	code, _, stderr := runMain("check-proofs", "--contract", quotaContract, "--manifest", quotaManifest, "--evidence", "e.json",
+		"--require-validation", quotaReport, "--revalidate")
+	if code != 0 || seen.Validation != pipeline.EvidenceValidationRevalidated {
+		t.Fatalf("%d %q %+v", code, stderr, seen)
 	}
 }

@@ -300,15 +300,35 @@ result to arbitrary chunk boundaries in the proof module.
 5. **Recheck.** The contract, the sources and the package are read again
    before evidence is written or compared.
 
-`lean-go-proof-evidence/v3` (and `v4` for compositions) records contract
+`lean-go-proof-evidence/v5` (and `v6` for compositions) records contract
 bytes, logical project/tool input hashes, the selected module and roots,
 manifest hash, theorem and expected names, statements and axiom
-dependencies. Evidence for a native package also records
+dependencies, plus `validation` (`none`, `report` or `revalidated`),
+`sandbox` (`none` today) and a `trusted` list of what this evidence does not
+establish. Evidence for a native package also records
 `"generated_mode": "native"`, as does a native component's entry in
-composition evidence; metered evidence has no mode field. It has no
-machine-specific absolute paths. Changing a contract, proof, checker, runtime
-source or generated package requires fresh evidence. The quota sidecar uses
-this shared schema.
+composition evidence; metered evidence has no mode field. The short
+`assurance` sentence is kept for tools that already read it. Evidence from
+`v1`–`v4` is refused with a hint to regenerate, as manifests from earlier
+releases are. It has no machine-specific absolute paths. Changing a
+contract, proof, checker, runtime source or generated package requires
+fresh evidence. The quota sidecar uses this shared schema.
+
+`validation` says what the run that wrote the evidence established about the
+[translation-validation](research/translation-validation.md) report of the
+bound IR: `none` (nothing; the evidence is about the Lean function only),
+`report` (`--require-validation`: a complete report for exactly that IR was
+read and checked, not proved again) or `revalidated` (`--revalidate` as
+well: a fresh validation reproduced the report byte for byte). Only the
+command line sets it, after those checks succeeded; `regenerate` and the
+library callers record `none`. When `--evidence` verifies a file, the file
+may record a weaker level than the verifying run established, since the
+stronger run also confirms it, but never a stronger one: evidence that
+records `revalidated` verifies only with `--require-validation` and
+`--revalidate`. The same rule applies to `sandbox`. `trusted` follows the
+[README](../README.md#what-is-and-is-not-guaranteed) and shrinks when
+validation is bound. After a successful check, `check-proofs` prints a short
+summary of these fields under its first line.
 
 The recorded `statement` is the expected proposition as the kernel checked
 it, rendered by the checker itself from the kernel term rather than by Lean's

@@ -89,7 +89,7 @@ func TestProofPathsAndModeAreForwarded(t *testing.T) {
 		if code != 0 || stdout != "checked\n" || seen.Contract != "project/contract.json" || seen.Manifest != "generated/manifest.json" {
 			t.Fatal(code, seen)
 		}
-		if (mode == "--output") != (seen.Output == "proof evidence.json" && seen.Evidence == "") {
+		if (mode == "--output") != (seen.Output == "proof evidence.json" && seen.Evidence == "") || seen.Validation != pipeline.EvidenceValidationNone {
 			t.Fatal(seen)
 		}
 	}
