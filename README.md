@@ -111,7 +111,7 @@ connects a Lean function to Go through three links of different assurance:
    `propext`, `Classical.choice` and `Quot.sound`. This holds even if the
    proof and contract files contain hostile Lean meta code, as long as that
    code does not tamper with files while the proofs are built: the build is
-   not sandboxed
+   not sandboxed unless you pass `--sandbox` (Linux, bubblewrap)
    ([details](docs/proof-contracts.md#what-it-does-not-guarantee)). The
    generated package must be exactly what this lean-go produces from the
    same sources, byte for byte, and the evidence records the digest of every

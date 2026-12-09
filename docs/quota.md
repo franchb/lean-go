@@ -79,7 +79,7 @@ axioms are rejected. No project build scripts or precompiled local proofs are
 reused.
 
 [Proof evidence](../libraries/quota/proof-evidence.json) uses the shared
-`lean-go-proof-evidence/v3` schema. It records the checked theorem statements, expected
+`lean-go-proof-evidence/v5` schema. It records the checked theorem statements, expected
 definition names, axiom lists, Lean identity, contract/source/proof/checker hashes and the
 generated manifest hash. Checking also verifies the selected roots, runtime
 source hash and hashes of the four generated Go files, and that exporting and

@@ -300,15 +300,35 @@ result to arbitrary chunk boundaries in the proof module.
 5. **Recheck.** The contract, the sources and the package are read again
    before evidence is written or compared.
 
-`lean-go-proof-evidence/v3` (and `v4` for compositions) records contract
+`lean-go-proof-evidence/v5` (and `v6` for compositions) records contract
 bytes, logical project/tool input hashes, the selected module and roots,
 manifest hash, theorem and expected names, statements and axiom
-dependencies. Evidence for a native package also records
+dependencies, plus `validation` (`none`, `report` or `revalidated`),
+`sandbox` (`none`, or `bwrap` with `--sandbox`) and a `trusted` list of what this evidence does not
+establish. Evidence for a native package also records
 `"generated_mode": "native"`, as does a native component's entry in
-composition evidence; metered evidence has no mode field. It has no
-machine-specific absolute paths. Changing a contract, proof, checker, runtime
-source or generated package requires fresh evidence. The quota sidecar uses
-this shared schema.
+composition evidence; metered evidence has no mode field. The short
+`assurance` sentence is kept for tools that already read it. Evidence from
+`v1`–`v4` is refused with a hint to regenerate, as manifests from earlier
+releases are. It has no machine-specific absolute paths. Changing a
+contract, proof, checker, runtime source or generated package requires
+fresh evidence. The quota sidecar uses this shared schema.
+
+`validation` says what the run that wrote the evidence established about the
+[translation-validation](research/translation-validation.md) report of the
+bound IR: `none` (nothing; the evidence is about the Lean function only),
+`report` (`--require-validation`: a complete report for exactly that IR was
+read and checked, not proved again) or `revalidated` (`--revalidate` as
+well: a fresh validation reproduced the report byte for byte). Only the
+command line sets it, after those checks succeeded; `regenerate` and the
+library callers record `none`. When `--evidence` verifies a file, the file
+may record a weaker level than the verifying run established, since the
+stronger run also confirms it, but never a stronger one: evidence that
+records `revalidated` verifies only with `--require-validation` and
+`--revalidate`. The same rule applies to `sandbox`. `trusted` follows the
+[README](../README.md#what-is-and-is-not-guaranteed) and shrinks when
+validation is bound. After a successful check, `check-proofs` prints a short
+summary of these fields under its first line.
 
 The recorded `statement` is the expected proposition as the kernel checked
 it, rendered by the checker itself from the kernel term rather than by Lean's
@@ -346,19 +366,30 @@ exactly what this lean-go generates from the hash-bound runtime sources.
 
 ### What it does not guarantee
 
-- **Hostile I/O during the build is not contained.** Lean code runs while the
-  workspace is built, with your permissions; there is no sandbox. Such code
-  can read and write files and start processes. The checks above take away
-  the easy routes: it cannot replace the checker, which does not exist yet
-  and is then written elsewhere; it cannot change the snapshotted sources or
-  the runtime `.olean` files without failing the check; `.olean` files that it
-  writes for toolchain module names are not read. It can still write crafted
+- **Hostile I/O during the build is not contained by default.** Lean code
+  runs while the workspace is built, with your permissions. Such code can
+  read and write files and start processes. With `--sandbox` (Linux, needs
+  bubblewrap), the build and the checker run under `bwrap` in new
+  namespaces with no network; the host file system is mounted read-only,
+  your home and temporary directories are replaced by empty in-memory ones
+  (the Lean toolchain is mounted read-only again), only the private proof
+  workspace is writable, and processes the build starts end with it. The
+  check fails if `bwrap` is missing or cannot start, and the evidence records
+  `"sandbox": "bwrap"`. Even then, other host files you can read stay
+  readable inside the sandbox, the writable workspace is re-verified as
+  described above rather than protected, and the validation that
+  `--revalidate` runs and `lean-go generate` are not sandboxed. In both
+  modes the checks above take away the easy routes: build code cannot
+  replace the checker, which does not exist yet and is then written
+  elsewhere; it cannot change the snapshotted sources or the runtime
+  `.olean` files without failing the check; `.olean` files that it writes
+  for toolchain module names are not read. It can still write crafted
   `.olean` files for proof or contract modules (they are replayed like any
   other, and the recorded statement shows what was checked, but the `.olean`
-  reader is not hardened against malformed files), modify the toolchain
-  installation or other files it can write, or leave a process running that
-  changes files after a check has passed. Check untrusted proofs in a
-  disposable container or virtual machine.
+  reader is not hardened against malformed files). Without `--sandbox` it
+  can also modify the toolchain installation or other files it can write, or
+  leave a process running that changes files after a check has passed;
+  check untrusted proofs in a disposable container or virtual machine.
 - **The runtime sources and the toolchain are trusted.** Runtime modules are
   elaborated with macros and initializers enabled, as for extraction, and
   are built in the same workspace before the proofs. The Lean kernel, the

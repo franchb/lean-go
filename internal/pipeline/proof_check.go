@@ -16,11 +16,12 @@ import (
 // Fresh source-proof checking with evidence bound to generated Go.
 
 const (
-	// v3 and v4 replace v1 and v2: statements are rendered by the checker
-	// from the kernel term of the expected proposition, and the generated
-	// package is rebuilt from the sources before it is bound.
-	EvidenceSchema            = "lean-go-proof-evidence/v3"
-	CompositionEvidenceSchema = "lean-go-proof-evidence/v4"
+	// v5 and v6 replace v3 and v4: they add what the check bound besides the
+	// source theorems (validation, sandbox) and the list of what remains
+	// trusted. v3 and v4 rendered statements from the kernel term and
+	// rebuilt the package, as v5 and v6 do.
+	EvidenceSchema            = "lean-go-proof-evidence/v5"
+	CompositionEvidenceSchema = "lean-go-proof-evidence/v6"
 	assurance                 = "Kernel-replayed source statements; extraction and Go execution remain tested and trusted."
 	checkerInput              = "producer/" + producer.CheckerFile
 	toolchainInput            = "producer/" + producer.ToolchainFile
@@ -30,11 +31,127 @@ const (
 
 var approvedAxioms = map[string]bool{"propext": true, "Classical.choice": true, "Quot.sound": true}
 
+// earlierEvidenceSchemas are refused with a hint to regenerate, as manifests
+// from earlier releases are.
+var earlierEvidenceSchemas = map[string]bool{
+	"lean-go-proof-evidence/v1": true, "lean-go-proof-evidence/v2": true,
+	"lean-go-proof-evidence/v3": true, "lean-go-proof-evidence/v4": true,
+}
+
+// Validation levels recorded in evidence: what the check-proofs run that
+// wrote it established about the translation-validation report of the bound
+// IR. The command line establishes them (--require-validation, --revalidate)
+// before it calls CheckProofs; other callers record EvidenceValidationNone.
+const (
+	// EvidenceValidationNone: this evidence says nothing about translation validation.
+	EvidenceValidationNone = "none"
+	// EvidenceValidationReport: a complete report for exactly the bound IR was read
+	// and checked for consistency, but not produced again.
+	EvidenceValidationReport = "report"
+	// EvidenceValidationRevalidated: the report was also reproduced byte for byte by
+	// a fresh validation from the contract's sources.
+	EvidenceValidationRevalidated = "revalidated"
+)
+
+// Sandbox levels recorded in evidence for the proof build.
+const (
+	// SandboxNone: the proof workspace was built with the caller's permissions.
+	SandboxNone = "none"
+)
+
+var validationRank = map[string]int{EvidenceValidationNone: 0, EvidenceValidationReport: 1, EvidenceValidationRevalidated: 2}
+var sandboxRank = map[string]int{SandboxNone: 0, SandboxBwrap: 1}
+
+// EvidenceConditions are the checks besides the source theorems that a
+// check-proofs run established and its evidence records.
+type EvidenceConditions struct {
+	Validation string
+	Sandbox    string
+}
+
+func (c EvidenceConditions) normalized() (EvidenceConditions, error) {
+	if c.Validation == "" {
+		c.Validation = EvidenceValidationNone
+	}
+	if c.Sandbox == "" {
+		c.Sandbox = SandboxNone
+	}
+	if _, ok := validationRank[c.Validation]; !ok {
+		return c, exportErrorf("unknown validation level %q", c.Validation)
+	}
+	if _, ok := sandboxRank[c.Sandbox]; !ok {
+		return c, exportErrorf("unknown sandbox level %q", c.Sandbox)
+	}
+	return c, nil
+}
+
+// trusted lists what the evidence does not establish and a reader must
+// trust, following "What is and is not guaranteed" in the README. The list
+// depends on what this run checked.
+func (c EvidenceConditions) trusted() []string {
+	out := []string{
+		"Lean kernel and the pinned Lean toolchain",
+		"runtime Lean sources, elaborated with macros and initializers",
+		"expected statements in the proof contract (human review)",
+	}
+	if c.Validation == EvidenceValidationNone {
+		out = append(out, "Lean compiler and producer lowering to the IR (translation validation not bound)")
+	} else {
+		out = append(out,
+			"IR semantics (producer/LeanGo/Validate) and the JSON-to-Lean bridge",
+			"producer selection of exported functions")
+	}
+	out = append(out, "IR-to-Go emitter and generated runtime (tested)", "Go compiler")
+	if c.Sandbox == SandboxNone {
+		out = append(out, "host during the proof build (not sandboxed)")
+	} else {
+		out = append(out, "bubblewrap and the host kernel (proof build sandbox)")
+	}
+	return out
+}
+
+func (c EvidenceConditions) newSandbox() (*proofSandbox, error) {
+	if c.Sandbox == SandboxBwrap {
+		return newProofSandbox()
+	}
+	return nil, nil
+}
+
+func (c EvidenceConditions) record(record *Object) {
+	record.Set("validation", c.Validation)
+	record.Set("sandbox", c.Sandbox)
+	record.Set("trusted", c.trusted())
+}
+
+// Summary describes what a check established, for people.
+func (c EvidenceConditions) Summary(claims int) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "  Source theorems: %d checked by the Lean kernel (axioms: propext, Classical.choice, Quot.sound at most).\n", claims)
+	switch c.Validation {
+	case EvidenceValidationNone:
+		b.WriteString("  Translation validation: not recorded in this evidence (write it with --require-validation and --revalidate to record it).\n")
+	case EvidenceValidationReport:
+		b.WriteString("  Translation validation: report for the bound IR read and checked, not reproduced (add --revalidate).\n")
+	case EvidenceValidationRevalidated:
+		b.WriteString("  Translation validation: report for the bound IR reproduced by a fresh validation.\n")
+	}
+	b.WriteString("  IR to Go: tested, not proved.\n")
+	if c.Sandbox == SandboxNone {
+		b.WriteString("  Proof build sandbox: none; build untrusted proofs in a disposable container or VM.\n")
+	} else {
+		b.WriteString("  Proof build sandbox: bwrap (no network; home and temporary directories hidden; only the private workspace writable).\n")
+	}
+	b.WriteString("  Trusted: " + strings.Join(c.trusted(), "; ") + ".")
+	return b.String()
+}
+
 // toolInputs are the proof tool's identities: embedded checker and pin
 // digests plus the Go tool source digests.
 type toolInputs struct {
 	checker []byte
 	digests map[string]string
+	// sandbox runs the proof build and the checker; nil runs them directly.
+	sandbox *proofSandbox
 }
 
 func proofTools() (*toolInputs, error) {
@@ -49,7 +166,7 @@ func proofTools() (*toolInputs, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &toolInputs{checker, map[string]string{
+	return &toolInputs{checker: checker, digests: map[string]string{
 		checkerInput: Digest(checker), toolchainInput: Digest(pin),
 		ToolInput: SourceDigest(), ProofToolInput: ProofSourceDigest(),
 	}}, nil
@@ -212,6 +329,16 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if !okLean || !okLake {
 		return nil, exportError("pinned Lean and Lake executables must be available on PATH")
 	}
+	if tools.sandbox != nil {
+		// Run outside the sandbox: it runs no project code.
+		prefix, err := run([]string{lean, "--print-prefix"}, "", env)
+		if err != nil {
+			return nil, err
+		}
+		if err := tools.sandbox.prepare(lean, lake, prefix, env); err != nil {
+			return nil, err
+		}
+	}
 	directory, err := os.MkdirTemp("", "lean-go-source-proofs-")
 	if err != nil {
 		return nil, err
@@ -234,7 +361,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 		}
 	}
 	for _, command := range [][]string{{lean, "--version"}, {lake, "env", "lean", "--version"}} {
-		text, err := run(command, workspace, env)
+		text, err := run(tools.sandbox.wrap(command, workspace, nil), workspace, env)
 		if err != nil {
 			return nil, err
 		}
@@ -248,7 +375,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	// The trusted runtime modules are built first and alone; their .olean
 	// files must be unchanged once the untrusted proof modules have been built.
 	lib := filepath.Join(workspace, ".lake", "build", "lib", "lean")
-	if _, err := run(append([]string{lake, "build"}, sortedKeys(project.Runtime)...), workspace, env); err != nil {
+	if _, err := run(tools.sandbox.wrap(append([]string{lake, "build"}, sortedKeys(project.Runtime)...), workspace, nil), workspace, env); err != nil {
 		return nil, err
 	}
 	if err := verifyProofWorkspace(workspace, files); err != nil {
@@ -258,7 +385,7 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if err != nil {
 		return nil, err
 	}
-	if _, err := run(append([]string{lake, "build"}, sortedKeys(modules)...), workspace, env); err != nil {
+	if _, err := run(tools.sandbox.wrap(append([]string{lake, "build"}, sortedKeys(modules)...), workspace, nil), workspace, env); err != nil {
 		return nil, err
 	}
 	if err := verifyProofWorkspace(workspace, files); err != nil {
@@ -278,7 +405,9 @@ func prove(claims [][2]string, project *ProjectSnapshot, tools *toolInputs, comp
 	if err := writeExclusive(checker, tools.checker); err != nil {
 		return nil, err
 	}
-	output, err := run(checkerCommand(lean, checker, lib, sortedKeys(modules), claims), stage, env)
+	// The checker gets the workspace read-only; its directory is writable
+	// but holds only the staged checker.
+	output, err := run(tools.sandbox.wrap(checkerCommand(lean, checker, lib, sortedKeys(modules), claims), stage, []string{workspace}), stage, env)
 	if err != nil {
 		return nil, err
 	}
@@ -327,8 +456,18 @@ func encodeEvidence(record *Object) ([]byte, error) {
 	return append(data, '\n'), nil
 }
 
-// Evidence freshly checks a v1 contract and returns deterministic evidence.
+// Evidence freshly checks a v1 contract and returns deterministic evidence
+// that records no validation and no sandbox.
 func Evidence(contractPath, manifestPath string) ([]byte, *Contract, error) {
+	return EvidenceWith(contractPath, manifestPath, EvidenceConditions{})
+}
+
+// EvidenceWith is Evidence recording conditions the caller established.
+func EvidenceWith(contractPath, manifestPath string, conditions EvidenceConditions) ([]byte, *Contract, error) {
+	conditions, err := conditions.normalized()
+	if err != nil {
+		return nil, nil, err
+	}
 	compiler, err := SelectedCompiler()
 	if err != nil {
 		return nil, nil, err
@@ -343,6 +482,9 @@ func Evidence(contractPath, manifestPath string) ([]byte, *Contract, error) {
 	}
 	tools, err := proofTools()
 	if err != nil {
+		return nil, nil, err
+	}
+	if tools.sandbox, err = conditions.newSandbox(); err != nil {
 		return nil, nil, err
 	}
 	manifest, mode, err := verifyPackage(manifestPath, contract, project, compiler)
@@ -395,18 +537,31 @@ func Evidence(contractPath, manifestPath string) ([]byte, *Contract, error) {
 	}
 	record.Set("claims", claims)
 	record.Set("assurance", assurance)
+	conditions.record(record)
 	data, err := encodeEvidence(record)
 	return data, contract, err
 }
 
 // CompositionEvidence freshly checks a v2 composition contract.
 func CompositionEvidence(c *Composition, bindings map[string]string) ([]byte, error) {
+	return CompositionEvidenceWith(c, bindings, EvidenceConditions{})
+}
+
+// CompositionEvidenceWith is CompositionEvidence recording conditions.
+func CompositionEvidenceWith(c *Composition, bindings map[string]string, conditions EvidenceConditions) ([]byte, error) {
+	conditions, err := conditions.normalized()
+	if err != nil {
+		return nil, err
+	}
 	compiler, err := SelectedCompiler()
 	if err != nil {
 		return nil, err
 	}
 	tools, err := proofTools()
 	if err != nil {
+		return nil, err
+	}
+	if tools.sandbox, err = conditions.newSandbox(); err != nil {
 		return nil, err
 	}
 	project, components, err := compositionInputs(c, bindings, compiler, true)
@@ -442,6 +597,7 @@ func CompositionEvidence(c *Composition, bindings map[string]string) ([]byte, er
 	record.Set("project_inputs", digestInputs(project.inputs()))
 	record.Set("tool_inputs", tools.digests)
 	record.Set("assurance", assurance)
+	conditions.record(record)
 	return encodeEvidence(record)
 }
 
@@ -498,13 +654,66 @@ type CheckProofsOptions struct {
 	ComponentManifests [][2]string
 	// Exactly one of Output (write fresh evidence) or Evidence (verify).
 	Output, Evidence string
+	// Validation is what the caller established about translation
+	// validation of the bound IR before this check (EvidenceValidationNone if
+	// empty). It is recorded, not checked, here: the command line sets it
+	// only after --require-validation (and --revalidate) succeeded.
+	Validation string
+	// Sandbox selects how the proof build runs: SandboxNone (or empty) or
+	// SandboxBwrap, which fails when bubblewrap is not available.
+	Sandbox string
 }
 
-// CheckProofs runs one check and returns its summary line.
+// recordedConditions picks the conditions fresh evidence is built with when
+// existing evidence is verified. Evidence may record a weaker condition than
+// this run established (a stronger check also confirms it), never a stronger
+// one. Evidence from an earlier schema is refused with a hint to regenerate.
+func recordedConditions(path string, run EvidenceConditions) (EvidenceConditions, error) {
+	data, err := readRegular(path, maxDocumentBytes)
+	if err != nil {
+		return run, err
+	}
+	value, err := ParseJSON(data)
+	if err != nil {
+		return run, exportError(err.Error())
+	}
+	tracked, ok := value.(*Object)
+	if !ok {
+		return run, nil
+	}
+	if schema, _ := tracked.Values["schema"].(string); earlierEvidenceSchemas[schema] {
+		return run, exportErrorf("proof evidence uses %s from an earlier lean-go; regenerate it with --output", schema)
+	}
+	out := run
+	if level, ok := tracked.Values["validation"].(string); ok {
+		if rank, known := validationRank[level]; known {
+			if rank > validationRank[run.Validation] {
+				return run, exportErrorf("proof evidence records validation %q but this check established %q; pass the same validation options", level, run.Validation)
+			}
+			out.Validation = level
+		}
+	}
+	if level, ok := tracked.Values["sandbox"].(string); ok {
+		if rank, known := sandboxRank[level]; known {
+			if rank > sandboxRank[run.Sandbox] {
+				return run, exportErrorf("proof evidence records sandbox %q but this check ran with %q", level, run.Sandbox)
+			}
+			out.Sandbox = level
+		}
+	}
+	return out, nil
+}
+
+// CheckProofs runs one check and returns its summary: one line, followed by
+// what the evidence establishes and what remains trusted.
 func CheckProofs(opts CheckProofsOptions) (string, error) {
 	path := opts.Output
 	if path == "" {
 		path = opts.Evidence
+	}
+	conditions, err := EvidenceConditions{Validation: opts.Validation, Sandbox: opts.Sandbox}.normalized()
+	if err != nil {
+		return "", err
 	}
 	var output string
 	var fresh []byte
@@ -521,7 +730,12 @@ func CheckProofs(opts CheckProofsOptions) (string, error) {
 		if output, err = validateCompositionOutput(path, contract, bindings); err != nil {
 			return "", err
 		}
-		if fresh, err = CompositionEvidence(contract, bindings); err != nil {
+		if opts.Evidence != "" {
+			if conditions, err = recordedConditions(output, conditions); err != nil {
+				return "", err
+			}
+		}
+		if fresh, err = CompositionEvidenceWith(contract, bindings, conditions); err != nil {
 			return "", err
 		}
 		again, err := LoadComposition(opts.Contract)
@@ -543,7 +757,12 @@ func CheckProofs(opts CheckProofsOptions) (string, error) {
 		if output, err = validateEvidencePath(path, contract, opts.Manifest); err != nil {
 			return "", err
 		}
-		if fresh, _, err = Evidence(opts.Contract, opts.Manifest); err != nil {
+		if opts.Evidence != "" {
+			if conditions, err = recordedConditions(output, conditions); err != nil {
+				return "", err
+			}
+		}
+		if fresh, _, err = EvidenceWith(opts.Contract, opts.Manifest, conditions); err != nil {
 			return "", err
 		}
 		again, err := LoadContract(opts.Contract)
@@ -562,7 +781,7 @@ func CheckProofs(opts CheckProofsOptions) (string, error) {
 		if err := PublishFile(output, fresh, false); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Checked %d source theorems and wrote bound proof evidence.", claims), nil
+		return fmt.Sprintf("Checked %d source theorems and wrote bound proof evidence.\n%s", claims, conditions.Summary(claims)), nil
 	}
 	tracked, err := readRegular(output, maxDocumentBytes)
 	if err != nil {
@@ -574,5 +793,5 @@ func CheckProofs(opts CheckProofsOptions) (string, error) {
 	if string(tracked) != string(fresh) {
 		return "", exportError("proof evidence is stale; regenerate with --output")
 	}
-	return fmt.Sprintf("Checked %d source theorems; evidence and generated files match.", claims), nil
+	return fmt.Sprintf("Checked %d source theorems; evidence and generated files match.\n%s", claims, conditions.Summary(claims)), nil
 }

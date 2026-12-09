@@ -234,6 +234,7 @@ var proofOptions = []option{
 	{name: "component-manifest", values: 2, repeat: true, meta: "NAME PATH", help: "bind a v2 component by name; repeat once per component"},
 	{name: "output", values: 1, meta: "FILE", help: "write freshly checked evidence"},
 	{name: "evidence", values: 1, meta: "FILE", help: "freshly verify existing evidence"},
+	{name: "sandbox", help: "build the proofs and run the checker under bubblewrap (Linux; fails if bwrap is unavailable)"},
 	{name: "require-validation", values: 1, repeat: true, meta: "REPORT", help: "also require a complete validation report of each bound manifest's IR; repeat for a composition"},
 	{name: "revalidate", help: "with --require-validation: validate again and require each report to equal the result byte for byte"},
 	{name: "validate-memory-mb", values: 1, meta: "N", help: fmt.Sprintf("with --require-validation: memory limit the report must record, in MiB (default %d)", pipeline.DefaultValidateMemoryMB)},
@@ -358,9 +359,21 @@ func checkProofs(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
+	sandbox := pipeline.SandboxNone
+	if p.has("sandbox") {
+		sandbox = pipeline.SandboxBwrap
+	}
+	// Recorded in the evidence only once the requirement above succeeded.
+	validation := pipeline.EvidenceValidationNone
+	if p.has("require-validation") {
+		validation = pipeline.EvidenceValidationReport
+		if p.has("revalidate") {
+			validation = pipeline.EvidenceValidationRevalidated
+		}
+	}
 	summary, err := checkProofsFunc(pipeline.CheckProofsOptions{
 		Contract: p.one("contract"), Manifest: p.one("manifest"), ComponentManifests: p.pairs("component-manifest"),
-		Output: p.one("output"), Evidence: p.one("evidence"),
+		Output: p.one("output"), Evidence: p.one("evidence"), Validation: validation, Sandbox: sandbox,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, "proof check failed: %v\n", err)
