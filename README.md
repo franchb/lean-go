@@ -289,7 +289,7 @@ In a checkout, `go install ./cmd/lean-go` installs the tree you are in.
 
 `lean-go doctor` checks the build's Go release, the exact Lean and Lake
 versions, and the producer cache. The compiled producer is cached; with a
-warm cache the clamp extraction above took 3.6 s here. The commands are `generate`, `emit`, `check-proofs`,
+warm cache the clamp extraction above took 3.6 s here. The commands are `init`, `generate`, `emit`, `check-proofs`,
 `validate`, `format`, `regenerate`, `doctor` and `version`; see the
 [CLI guide](docs/cli.md).
 

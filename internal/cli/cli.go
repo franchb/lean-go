@@ -29,6 +29,7 @@ const mainUsage = `usage: lean-go <command> [options]
 Generate pure Go from a supported subset of ordinary Lean 4.
 
 commands:
+  init          write a starter proof project (the clamp example) to a new directory
   generate      Lean sources -> IR -> Go package, from a fresh private workspace
   emit          IR file -> Go package
   check-proofs  freshly check source proofs and bind evidence to generated Go
@@ -42,7 +43,7 @@ Run 'lean-go <command> --help' for the options of one command.
 `
 
 // Commands lists the subcommand names Main dispatches.
-var Commands = []string{"generate", "emit", "check-proofs", "validate", "format", "regenerate", "doctor", "version", "help"}
+var Commands = []string{"init", "generate", "emit", "check-proofs", "validate", "format", "regenerate", "doctor", "version", "help"}
 
 // IsCommand reports whether name is a subcommand.
 func IsCommand(name string) bool {
@@ -63,6 +64,8 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	case "version", "--version":
 		fmt.Fprintln(stdout, versionLine())
 		return 0
+	case "init":
+		return initCommand(rest, stdout, stderr)
 	case "generate":
 		return generate(rest, stdout, stderr)
 	case "emit":

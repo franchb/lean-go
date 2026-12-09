@@ -8,7 +8,11 @@ same tag or commit.
 
 ## Unreleased
 
-Development changes after `v0.1.0-alpha.20` will appear here.
+Development changes after `v0.1.0-alpha.20`:
+
+- `lean-go init DIR` writes a starter proof project, the clamp example's
+  source, proofs and contract, to a new or empty directory and prints the
+  `generate` and `check-proofs` commands to run next.
 
 ## v0.1.0-alpha.20 (2026-12-04)
 

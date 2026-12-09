@@ -70,6 +70,7 @@ byte identity.
 
 | Command | Purpose |
 | --- | --- |
+| `lean-go init DIR` | write a starter proof project (the [clamp example](../examples/proofs/clamp)'s source, proofs and contract) to a new or empty directory; never overwrites a file |
 | `lean-go generate` | Lean sources → IR → Go package (`--source-dir`, `--module`, repeated `--root`, `--out`, `--ir-output`, `--mode native\|metered`, `--diagnostics text\|json`, `--replace`, `--no-cache`, `--strict-go`, and the [validation options](#translation-validation)) |
 | `lean-go validate` | translation-validate an existing IR file against its sources (`--source-dir`, `--module`, repeated `--root`, `--ir`, validation options) |
 | `lean-go emit` | IR file → Go package (`--in FILE --out DIR [--mode ...] [--native-max-depth N] [--replace]`) |
