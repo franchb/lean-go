@@ -84,6 +84,9 @@ From [what it does not guarantee](docs/proof-contracts.md#what-it-does-not-guara
 - **Miscompilation** by Lean's compiler, the extractor, the Go emitter or
   runtime, or the Go compiler, beyond what translation validation and the
   differential tests cover.
+  `lean-go attest` ([binary attestations](docs/binary-attestation.md))
+  shows only that a binary was reproduced from the checked sources; it
+  does not show that the Go compiler preserved their meaning.
 - **Evidence from `v0.1.0-alpha.15` and earlier**, whose proof check could be
   bypassed ([status](README.md#status)).
 
