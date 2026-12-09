@@ -35,6 +35,9 @@ commands:
   installed-cli      build and install lean-go, then run it outside the checkout on
                      copies of the proof demos
   release-candidate  source-proof-to-Go walkthrough; prints a JSON receipt
+  binary-differential
+                     compare cross-compiled Go binaries of the proof demos with
+                     Lean's compiled evaluation, under qemu where available
 
 Run 'go run ./cmd/lean-go-dev <command> -h' for the options of one command.
 `
@@ -62,6 +65,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return installedCommand(args[1:], stdout, stderr)
 	case "release-candidate":
 		return releaseCommand(args[1:], stdout, stderr)
+	case "binary-differential":
+		return binaryDifferentialCommand(args[1:], stdout, stderr)
 	}
 	fmt.Fprintf(stderr, "lean-go-dev: unknown command %q\n%s", args[0], usage)
 	return 2
