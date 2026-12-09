@@ -95,6 +95,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/lean"
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
           printf '%s\n' "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Install bubblewrap for the check-proofs --sandbox tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces through AppArmor;
+          # allow them on this throwaway runner so bwrap can create its sandbox.
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc true
       - name: Verify extraction toolchain
         run: |
           go version
