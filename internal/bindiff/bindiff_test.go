@@ -157,7 +157,7 @@ func TestRunnerSelection(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := env.RunnerFor(target)
-		got := strings.TrimSpace(r.Kind + " " + strings.Join(r.Command, " "))
+		got := strings.TrimSpace(r.Kind + " " + filepath.ToSlash(strings.Join(r.Command, " ")))
 		if got != want || (r.Kind == "" && r.Reason == "") {
 			t.Errorf("%s: got %q (%s), want %q", text, got, r.Reason, want)
 		}
