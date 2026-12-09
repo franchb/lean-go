@@ -25,7 +25,11 @@ described in the README under
    It does not prove termination. Details:
    [translation validation](docs/research/translation-validation.md).
 3. **IR to Go: tested, not proved.** Differential tests and fuzzing
-   ([evidence](docs/native-mode.md#evidence)).
+   ([evidence](docs/native-mode.md#evidence)). The compiled binaries of four
+   proof demos are also compared with Lean's evaluation for several
+   architectures, under qemu where available
+   ([binary-level differential testing](docs/binary-differential.md)); that
+   is testing too.
 
 Links 1 and 2 are separate checks. Nothing requires both unless you pass
 `--require-validation` (and `--revalidate`) to `check-proofs`
