@@ -1,0 +1,330 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "Counters",
+ "roots": [
+  "Counters.advance",
+  "Counters.initial",
+  "Counters.read",
+  "Counters.total"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "b312d393d31ec6942ff7ba38cb21f5968eb5f3d86271e8a7980a5cde6f0de052",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "Counters.Count",
+   "status": "available"
+  },
+  {
+   "type": "Counters.State",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "Counters.advance",
+   "params": [
+    "Counters.State",
+    "Counters.Count"
+   ],
+   "result": "Counters.State",
+   "kind": "source",
+   "source_owner": "Counters.advance",
+   "specification": "Counters.advance",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Counters.advance»)\n  Counters.advance",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Counters.initial",
+   "params": [
+    "UInt32",
+    "UInt64",
+    "Bool"
+   ],
+   "result": "Counters.State",
+   "kind": "source",
+   "source_owner": "Counters.initial",
+   "specification": "Counters.initial",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Counters.initial»)\n  Counters.initial",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Counters.read",
+   "params": [
+    "Counters.State"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Counters.read",
+   "specification": "Counters.read",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Counters.read»)\n  Counters.read",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Counters.step",
+   "params": [
+    "Counters.State",
+    "Counters.Count"
+   ],
+   "result": "Counters.State",
+   "kind": "source",
+   "source_owner": "Counters.step",
+   "specification": "Counters.step",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Counters.step»)\n  Counters.step",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Counters.total",
+   "params": [
+    "Counters.State"
+   ],
+   "result": "UInt64",
+   "kind": "source",
+   "source_owner": "Counters.total",
+   "specification": "Counters.total",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_4",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Counters.total»)\n  Counters.total",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "Counters.advance",
+   "closure": [
+    "Counters.advance",
+    "Counters.step"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Counters.advance\") Counters.advance",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (state : Counters.State) (delta : Counters.Count) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Counters.advance\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode delta] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Counters.advance state delta)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.advance\"\n    [LeanGo.Validate.Encode.encode { count := { value := 0 }, total := 1, enabled := false },\n      LeanGo.Validate.Encode.encode { value := 1 }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.advance { count := { value := 0 }, total := 1, enabled := false } { value := 1 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.advance\"\n    [LeanGo.Validate.Encode.encode { count := { value := 1 }, total := 18446744073709551615, enabled := true },\n      LeanGo.Validate.Encode.encode { value := 4294967295 }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.advance { count := { value := 1 }, total := 18446744073709551615, enabled := true }\n        { value := 4294967295 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.advance\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false },\n      LeanGo.Validate.Encode.encode { value := 2781043260 }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.advance { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false }\n        { value := 2781043260 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.advance\"\n    [LeanGo.Validate.Encode.encode { count := { value := 2781043260 }, total := 0, enabled := true },\n      LeanGo.Validate.Encode.encode { value := 0 }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.advance { count := { value := 2781043260 }, total := 0, enabled := true } { value := 0 }))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Counters.initial",
+   "closure": [
+    "Counters.initial"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Counters.initial\") Counters.initial",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (value : UInt32) (total : UInt64) (enabled : Bool) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Counters.initial\"\n        [LeanGo.Validate.Encode.encode value, LeanGo.Validate.Encode.encode total,\n          LeanGo.Validate.Encode.encode enabled] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Counters.initial value total enabled)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.initial\"\n    [LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode 1, LeanGo.Validate.Encode.encode false] =\n  some (LeanGo.Validate.Encode.encode (Counters.initial 0 1 false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.initial\"\n    [LeanGo.Validate.Encode.encode 1, LeanGo.Validate.Encode.encode 18446744073709551615,\n      LeanGo.Validate.Encode.encode true] =\n  some (LeanGo.Validate.Encode.encode (Counters.initial 1 18446744073709551615 true))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.initial\"\n    [LeanGo.Validate.Encode.encode 4294967295, LeanGo.Validate.Encode.encode 11944489850714860875,\n      LeanGo.Validate.Encode.encode false] =\n  some (LeanGo.Validate.Encode.encode (Counters.initial 4294967295 11944489850714860875 false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.initial\"\n    [LeanGo.Validate.Encode.encode 2781043260, LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode true] =\n  some (LeanGo.Validate.Encode.encode (Counters.initial 2781043260 0 true))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Counters.read",
+   "closure": [
+    "Counters.read"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Counters.read\") Counters.read",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (state : Counters.State) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Counters.read\" [LeanGo.Validate.Encode.encode state] = some v →\n    v = LeanGo.Validate.Encode.encode (Counters.read state)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.read\"\n    [LeanGo.Validate.Encode.encode { count := { value := 0 }, total := 1, enabled := false }] =\n  some (LeanGo.Validate.Encode.encode (Counters.read { count := { value := 0 }, total := 1, enabled := false }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.read\"\n    [LeanGo.Validate.Encode.encode { count := { value := 1 }, total := 18446744073709551615, enabled := true }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.read { count := { value := 1 }, total := 18446744073709551615, enabled := true }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.read\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.read { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.read\"\n    [LeanGo.Validate.Encode.encode { count := { value := 2781043260 }, total := 0, enabled := true }] =\n  some (LeanGo.Validate.Encode.encode (Counters.read { count := { value := 2781043260 }, total := 0, enabled := true }))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Counters.total",
+   "closure": [
+    "Counters.total"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Counters.total\") Counters.total",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_statement": "∀ (n : Nat) (state : Counters.State) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Counters.total\" [LeanGo.Validate.Encode.encode state] = some v →\n    v = LeanGo.Validate.Encode.encode (Counters.total state)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_3_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.total\"\n    [LeanGo.Validate.Encode.encode { count := { value := 0 }, total := 1, enabled := false }] =\n  some (LeanGo.Validate.Encode.encode (Counters.total { count := { value := 0 }, total := 1, enabled := false }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.total\"\n    [LeanGo.Validate.Encode.encode { count := { value := 1 }, total := 18446744073709551615, enabled := true }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.total { count := { value := 1 }, total := 18446744073709551615, enabled := true }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.total\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false }] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Counters.total { count := { value := 4294967295 }, total := 11944489850714860875, enabled := false }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Counters.total\"\n    [LeanGo.Validate.Encode.encode { count := { value := 2781043260 }, total := 0, enabled := true }] =\n  some\n    (LeanGo.Validate.Encode.encode (Counters.total { count := { value := 2781043260 }, total := 0, enabled := true }))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 5,
+  "proved": 5,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 4,
+  "roots_proved": 4,
+  "roots_witnessed": 4
+ }
+}

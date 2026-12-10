@@ -1,0 +1,388 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "Wire16",
+ "roots": [
+  "Wire16.classify",
+  "Wire16.decodeBE",
+  "Wire16.encode",
+  "Wire16.encodeBE",
+  "Wire16.parse"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "d90f31816513b2302d6d3c9ae3a55aecc349ed161d22779bbabf8849253c893b",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "Availability",
+   "status": "available"
+  },
+  {
+   "type": "BytePair",
+   "status": "available"
+  },
+  {
+   "type": "ByteQuad",
+   "status": "available"
+  },
+  {
+   "type": "EncodeResult",
+   "status": "available"
+  },
+  {
+   "type": "Header",
+   "status": "available"
+  },
+  {
+   "type": "ParseResult",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "Wire16.classify",
+   "params": [
+    "Header",
+    "UInt32"
+   ],
+   "result": "Availability",
+   "kind": "source",
+   "source_owner": "Wire16.classify",
+   "specification": "Wire16.classify",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Wire16.classify»)\n  Wire16.classify",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Wire16.decodeBE",
+   "params": [
+    "BytePair"
+   ],
+   "result": "UInt16",
+   "kind": "source",
+   "source_owner": "Wire16.decodeBE",
+   "specification": "Wire16.decodeBE",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Wire16.decodeBE»)\n  Wire16.decodeBE",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Wire16.encode",
+   "params": [
+    "Header"
+   ],
+   "result": "EncodeResult",
+   "kind": "source",
+   "source_owner": "Wire16.encode",
+   "specification": "Wire16.encode",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Wire16.encode»)\n  Wire16.encode",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Wire16.encodeBE",
+   "params": [
+    "UInt16"
+   ],
+   "result": "BytePair",
+   "kind": "source",
+   "source_owner": "Wire16.encodeBE",
+   "specification": "Wire16.encodeBE",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Wire16.encodeBE»)\n  Wire16.encodeBE",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Wire16.parse",
+   "params": [
+    "ByteQuad"
+   ],
+   "result": "ParseResult",
+   "kind": "source",
+   "source_owner": "Wire16.parse",
+   "specification": "Wire16.parse",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_4",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Wire16.parse»)\n  Wire16.parse",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "Wire16.classify",
+   "closure": [
+    "Wire16.classify"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Wire16.classify\") Wire16.classify",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (header : Header) (available : UInt32) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Wire16.classify\"\n        [LeanGo.Validate.Encode.encode header, LeanGo.Validate.Encode.encode available] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Wire16.classify header available)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.classify\"\n    [LeanGo.Validate.Encode.encode { flags := 0, length := 1 }, LeanGo.Validate.Encode.encode 1] =\n  some (LeanGo.Validate.Encode.encode (Wire16.classify { flags := 0, length := 1 } 1))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.classify\"\n    [LeanGo.Validate.Encode.encode { flags := 1, length := 65535 }, LeanGo.Validate.Encode.encode 4294967295] =\n  some (LeanGo.Validate.Encode.encode (Wire16.classify { flags := 1, length := 65535 } 4294967295))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.classify\"\n    [LeanGo.Validate.Encode.encode { flags := 255, length := 42435 }, LeanGo.Validate.Encode.encode 2781043260] =\n  some (LeanGo.Validate.Encode.encode (Wire16.classify { flags := 255, length := 42435 } 2781043260))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.classify\"\n    [LeanGo.Validate.Encode.encode { flags := 165, length := 0 }, LeanGo.Validate.Encode.encode 0] =\n  some (LeanGo.Validate.Encode.encode (Wire16.classify { flags := 165, length := 0 } 0))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Wire16.decodeBE",
+   "closure": [
+    "Wire16.decodeBE"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_1",
+   "theorem": "LeanGo.Validated.sound_1",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Wire16.decodeBE\") Wire16.decodeBE",
+   "explicit_theorem": "LeanGo.Validated.explicit_1",
+   "explicit_statement": "∀ (n : Nat) (p : BytePair) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Wire16.decodeBE\" [LeanGo.Validate.Encode.encode p] = some v →\n    v = LeanGo.Validate.Encode.encode (Wire16.decodeBE p)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.decodeBE\" [LeanGo.Validate.Encode.encode { hi := 0, lo := 1 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.decodeBE { hi := 0, lo := 1 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.decodeBE\" [LeanGo.Validate.Encode.encode { hi := 1, lo := 255 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.decodeBE { hi := 1, lo := 255 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.decodeBE\" [LeanGo.Validate.Encode.encode { hi := 255, lo := 165 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.decodeBE { hi := 255, lo := 165 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.decodeBE\" [LeanGo.Validate.Encode.encode { hi := 165, lo := 0 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.decodeBE { hi := 165, lo := 0 }))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Wire16.encode",
+   "closure": [
+    "Wire16.encode",
+    "Wire16.encodeBE"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Wire16.encode\") Wire16.encode",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (h : Header) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Wire16.encode\" [LeanGo.Validate.Encode.encode h] = some v →\n    v = LeanGo.Validate.Encode.encode (Wire16.encode h)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encode\" [LeanGo.Validate.Encode.encode { flags := 0, length := 1 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encode { flags := 0, length := 1 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encode\" [LeanGo.Validate.Encode.encode { flags := 1, length := 65535 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encode { flags := 1, length := 65535 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encode\" [LeanGo.Validate.Encode.encode { flags := 255, length := 42435 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encode { flags := 255, length := 42435 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_2_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encode\" [LeanGo.Validate.Encode.encode { flags := 165, length := 0 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encode { flags := 165, length := 0 }))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Wire16.encodeBE",
+   "closure": [
+    "Wire16.encodeBE"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Wire16.encodeBE\") Wire16.encodeBE",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
+   "explicit_statement": "∀ (n : Nat) (n_1 : UInt16) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Wire16.encodeBE\" [LeanGo.Validate.Encode.encode n_1] = some v →\n    v = LeanGo.Validate.Encode.encode (Wire16.encodeBE n_1)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_3_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encodeBE\" [LeanGo.Validate.Encode.encode 0] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encodeBE 0))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encodeBE\" [LeanGo.Validate.Encode.encode 1] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encodeBE 1))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encodeBE\" [LeanGo.Validate.Encode.encode 65535] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encodeBE 65535))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_3_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.encodeBE\" [LeanGo.Validate.Encode.encode 42435] =\n  some (LeanGo.Validate.Encode.encode (Wire16.encodeBE 42435))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Wire16.parse",
+   "closure": [
+    "Wire16.parse",
+    "Wire16.decodeBE"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_4",
+   "theorem": "LeanGo.Validated.sound_4",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Wire16.parse\") Wire16.parse",
+   "explicit_theorem": "LeanGo.Validated.explicit_4",
+   "explicit_statement": "∀ (n : Nat) (q : ByteQuad) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Wire16.parse\" [LeanGo.Validate.Encode.encode q] = some v →\n    v = LeanGo.Validate.Encode.encode (Wire16.parse q)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_4_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.parse\" [LeanGo.Validate.Encode.encode { b0 := 0, b1 := 1, b2 := 255, b3 := 165 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.parse { b0 := 0, b1 := 1, b2 := 255, b3 := 165 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.parse\" [LeanGo.Validate.Encode.encode { b0 := 1, b1 := 255, b2 := 165, b3 := 0 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.parse { b0 := 1, b1 := 255, b2 := 165, b3 := 0 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.parse\" [LeanGo.Validate.Encode.encode { b0 := 255, b1 := 165, b2 := 0, b3 := 1 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.parse { b0 := 255, b1 := 165, b2 := 0, b3 := 1 }))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_4_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Wire16.parse\" [LeanGo.Validate.Encode.encode { b0 := 165, b1 := 0, b2 := 1, b3 := 255 }] =\n  some (LeanGo.Validate.Encode.encode (Wire16.parse { b0 := 165, b1 := 0, b2 := 1, b3 := 255 }))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 5,
+  "proved": 5,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 5,
+  "roots_proved": 5,
+  "roots_witnessed": 5
+ }
+}

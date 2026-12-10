@@ -1,5 +1,5 @@
 {
-  "assurance": "Kernel-checked source statements; extraction and Go execution remain tested and trusted.",
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
   "claims": [
     {
       "axioms": [
@@ -9,7 +9,16 @@
       ],
       "expected": "Adler32Contract.combine_spec",
       "name": "Adler32CombineProofs.combine_spec",
-      "statement": "Adler32Contract.combine_spec"
+      "statement": "∀ (xs : List UInt8) (ys : List UInt8) (n : UInt64), Eq Nat (UInt64.toNat n) (List.length UInt8 ys) → Eq UInt32 (Adler32.combine (Adler32.checksum (Adler32.update Adler32.initial xs)) (Adler32.checksum (Adler32.update Adler32.initial ys)) n) (Adler32.checksum (Adler32.update Adler32.initial (HAppend.hAppend (List UInt8) (List UInt8) (List UInt8) (instHAppendOfAppend (List UInt8) (List.instAppend UInt8)) xs ys)))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Adler32Contract.checksum_spec",
+      "name": "Adler32Proofs.checksum_spec",
+      "statement": "∀ (chunks : List (List UInt8)), Eq Nat (UInt32.toNat (Adler32.checksum (List.foldl Adler32.State (List UInt8) Adler32.update Adler32.initial chunks))) (Adler32Contract.referenceChecksum (List.foldl (Prod Nat Nat) UInt8 Adler32Contract.referenceByte (Prod.mk Nat Nat (OfNat.ofNat Nat 1 (instOfNatNat 1)) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List.flatten UInt8 chunks)))"
     },
     {
       "axioms": [
@@ -18,7 +27,16 @@
       ],
       "expected": "Adler32Contract.chunks_spec",
       "name": "Adler32Proofs.chunks_spec",
-      "statement": "Adler32Contract.chunks_spec"
+      "statement": "∀ (chunks : List (List UInt8)), Eq (Prod Nat Nat) (Adler32Contract.observe (List.foldl Adler32.State (List UInt8) Adler32.update Adler32.initial chunks)) (List.foldl (Prod Nat Nat) UInt8 Adler32Contract.referenceByte (Prod.mk Nat Nat (OfNat.ofNat Nat 1 (instOfNatNat 1)) (OfNat.ofNat Nat 0 (instOfNatNat 0))) (List.flatten UInt8 chunks))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Adler32Contract.pack_spec",
+      "name": "Adler32Proofs.pack_spec",
+      "statement": "∀ (s : Adler32.State), Adler32Contract.reduced s → Eq Nat (UInt32.toNat (Adler32.checksum s)) (Adler32Contract.referenceChecksum (Adler32Contract.observe s))"
     },
     {
       "axioms": [
@@ -27,18 +45,18 @@
       ],
       "expected": "Adler32Contract.step_spec",
       "name": "Adler32Proofs.step_spec",
-      "statement": "Adler32Contract.step_spec"
+      "statement": "∀ (s : Adler32.State) (b : UInt8), Adler32Contract.reduced s → Eq (Prod Nat Nat) (Adler32Contract.observe (Adler32.step s b)) (Adler32Contract.referenceByte (Adler32Contract.observe s) b)"
     }
   ],
-  "contract_sha256": "ac269a50adfca19781d2ba0f355f5d7d6f31c7b62ddef0b3dbce5545f946a307",
-  "generated_manifest_sha256": "c93ef23a549fa8c021a573f3f7ce4bcccf68590ed38676c8b280c5e24ad530ad",
+  "contract_sha256": "376ce909bee46652d224122b3b638fbde74e35dbfe146ae55c593c5f44ab1ab5",
+  "generated_manifest_sha256": "f220e8c1c036a79102d0cce2f7147da8e4dac9f20475acef0a90fe1d245a2b00",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Adler32",
   "project_inputs": {
     "proof/Adler32CombineProofs.lean": "8128923c746fd03fc462c7b9d4eb1a05217a4410ecb575d2af1e327ede7f1368",
-    "proof/Adler32Contract.lean": "06316335ba8d0ef0b5ec7ffd00e273d3a510d78fa5894a6c5d05065a3a7ac240",
-    "proof/Adler32Proofs.lean": "2407f92446d5f16aebed47057c8285f2261400cb8ad79e43490b3f3e6b58cffd",
+    "proof/Adler32Contract.lean": "b1712621818d34f91e347a700da9d3361f716b73fe495b889154ea36d950e702",
+    "proof/Adler32Proofs.lean": "046aa88f12718e829b55d1fe9af95443caa79abd5af2a7f6b9884f97b1962291",
     "source/Adler32.lean": "f94a2d3d8eb502bcaa9b97ebfca8d87f8ca0e5b5a17a9f4ae64ab0ebceb5cce9"
   },
   "roots": [
@@ -47,17 +65,22 @@
     "Adler32.initial",
     "Adler32.update"
   ],
-  "schema": "lean-go-proof-evidence/v1",
+  "sandbox": "none",
+  "schema": "lean-go-proof-evidence/v5",
   "tool_inputs": {
-    "producer/LeanGo/Proofs/Check.lean": "1f4b177fce808edd39df3985c51af87b4d6eb2bdd3e8d2822a292cd9f0616308",
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
     "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
-    "scripts/check_proofs.py": "238d240002fd5f7390273a658fe7826569cc0b92ebd9180f467c34b47eb0731c",
-    "scripts/composition_contract.py": "0dd5148c94ec44ebcf962fc2fa6b55d1dd2d4af74ecd95c3fc184d8ea8d7b1f8",
-    "scripts/diagnostics.py": "2783a301ec1dfa5aed18e44551de990f7b309270fa9ec28ecfe002a8f9b6e101",
-    "scripts/export.py": "af3a3a3fb306c512bfc1baf89fa661baf546a70de4e544ef2acdb3baf8a76a8f",
-    "scripts/export_module.py": "3dd7fd78ce001444cb3e55895987fafc73f8090cfcc0749be51dc85ee590e779",
-    "scripts/module_diagnostics.py": "55f34e073f61c5927b1058899e01ff611592830ad927e0d3de502942f0a021d4",
-    "scripts/proof_contract.py": "cfc5387c32127842ef19e63b132a097e0ae23104465e85d45c6f2dcf467f00a3",
-    "scripts/source_locations.py": "9c23b37d1520be51e0109f26fe47f2171256ee3c14367f766c19a8884003150b"
-  }
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "0490f950fd94d57db2b2bb923c4a0e5c78c577cbb7005057286242fc8f05f909"
+  },
+  "trusted": [
+    "Lean kernel and the pinned Lean toolchain",
+    "runtime Lean sources, elaborated with macros and initializers",
+    "expected statements in the proof contract (human review)",
+    "Lean compiler and producer lowering to the IR (translation validation not bound)",
+    "IR-to-Go emitter and generated runtime (tested)",
+    "Go compiler",
+    "host during the proof build (not sandboxed)"
+  ],
+  "validation": "none"
 }

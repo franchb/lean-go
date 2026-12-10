@@ -2,6 +2,7 @@ module
 public meta import LeanGo.Module.Audit
 public meta import LeanGo.Module.Records
 public meta import Lean.Compiler.LCNF
+public meta import Lean.Meta.Constructions.CtorIdx
 public meta section
 open Lean Elab Command Meta
 open Lean.Compiler.LCNF
@@ -53,7 +54,7 @@ def exportTypes (used : List String) : CoreM Json := do
 
 -- Direct structure fields follow constructor order, including embedded parents.
 -- Environment lookup does not run MetaM or consume the compiler name generator.
-def exportAPI (types : Json) : CoreM Json := do
+def exportAPI (types : Json) (parameters : Json) : CoreM Json := do
   let .arr declarations := types | throwError "Invalid exported type closure"
   let env ← getEnv
   let mut records := []
@@ -69,7 +70,37 @@ def exportAPI (types : Json) : CoreM Json := do
       unless info.fieldNames.size == fields.size do
         throwError "Structure field count mismatch: {name}"
       records := records ++ [(name, toJson (info.fieldNames.map Name.toString))]
-  return obj [("records", obj records)]
+  return obj [("parameters", parameters), ("records", obj records)]
+
+-- One binder name per domain of the `forallE` chain `signature` walks. The
+-- chain is read off the type as stored; nothing is instantiated, so no fresh
+-- names are generated.
+def binderNames : Expr → List Name
+  | .forallE n _ body _ => n :: binderNames body
+  | _ => []
+
+-- A binder name is exported only when it is one plain, non-hygienic name
+-- component; anonymous, hierarchical and macro-scoped names become "".
+def parameterName (n : Name) : String :=
+  match n with
+  | .str .anonymous s => if n.hasMacroScopes then "" else s
+  | _ => ""
+
+-- Source parameter names of the roots, one per parameter of the exported
+-- function, so that the Go emitters can use them for presentation.
+def exportParameters (roots : Array Name) (functions : Array Json) : CoreM Json := do
+  let mut entries := []
+  for root in roots do
+    let names := binderNames (← getConstInfo root).type
+    let some function := functions.find? fun f =>
+        (f.getObjValAs? String "name").toOption == some root.toString
+      | throwError "Root function not exported: {root}"
+    let .ok params := function.getObjValAs? (Array Json) "params"
+      | throwError "Invalid exported parameters: {root}"
+    unless params.size == names.length do
+      throwError "Root parameter name count mismatch: {root}"
+    entries := entries ++ [(root.toString, toJson (names.map parameterName))]
+  return obj entries
 
 structure FunctionShape where
   domains : List String
@@ -319,10 +350,22 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
     let (id, actual) ← lookup scope discr
     let resultRep ← representation result
     unless actual == ty && (← typeKey resultType) == resultRep.mono do throwError "Cases type mismatch"
-    unless alts.size == ctors.length do throwError "Nonexhaustive alternatives"
+    -- Lean can coalesce alternatives that ignore their fields into a trailing default.
+    -- Encode its body once, outside the case, and jump to it for the missing tags.
+    let (explicit, fallback) ← match alts.back? with
+      | some (.default body) => do
+        unless alts.size ≤ ctors.length do throwError "Redundant default alternative"
+        let target ← freshId
+        let defaultBody ← encode body scope joins result (depth + 1)
+        pure (alts.pop, some (target, defaultBody))
+      | _ => do
+        unless alts.size == ctors.length do throwError "Nonexhaustive alternatives"
+        pure (alts, none)
+    let depth := if fallback.isSome then depth + 1 else depth
+    if fallback.isSome then instruction depth -- the nested cases instruction
     let mut seen : List Name := []
     let mut branches := #[]
-    for alt in alts do
+    for alt in explicit do
       charge
       let .alt ctor params body _ := alt | throwError "Unsupported alternative"
       let (target, fields) ← constructor ctor
@@ -342,8 +385,22 @@ partial def encode (code : Code .pure) (scope : Scope) (joins : JoinScope)
       let branchBody ← encode body branchScope joins result (depth + 1 + steps.size)
       branches := branches.push (obj [("constructor", str ctor.toString), ("params", .arr binders),
         ("body", prepend steps branchBody)])
-    return obj [("op", str "cases"), ("var", toJson id), ("type", str ty),
-      ("result", str result), ("alts", .arr branches)]
+    let casesIR (bs : Array Json) := obj [("op", str "cases"), ("var", toJson id), ("type", str ty),
+      ("result", str result), ("alts", .arr bs)]
+    if let some (target, body) := fallback then
+      for ctor in ctors do
+        unless seen.contains ctor do
+          charge
+          instruction (depth + 1)
+          let (_, fields) ← constructor ctor
+          -- The default has no field variables in scope. Bind each source field
+          -- at its declared type for the exhaustive IR case, then discard it.
+          let binders ← fields.mapM fun field => do return (← fresh field).2
+          branches := branches.push (obj [("constructor", str ctor.toString), ("params", toJson binders),
+            ("body", obj [("op", str "jump"), ("target", toJson target), ("args", .arr #[])])])
+      return obj [("op", str "join"), ("join", obj [("id", toJson target), ("params", .arr #[]),
+        ("body", body)]), ("next", casesIR branches)]
+    return casesIR branches
   | _ =>
     reject "unsupported_lcnf_control" "Use first-order calls, exhaustive matches and local joins; retained closures are outside this profile."
       m!"Unsupported control flow (only return, let, exhaustive cases and local joins are admitted)"
@@ -453,6 +510,13 @@ def rewriteJson (r : Rewrite) : CoreM Json := do
   return obj [("source", str r.source.toString), ("target", str r.target.toString),
     ("theorem", str r.theoremName.toString), ("axioms", toJson (axioms.toList.map Name.toString))]
 
+private def dependencyHint (env : Environment) (name : Name) : String :=
+  if (Lean.isCtorIdxCore? env name).isSome &&
+      Lean.Compiler.getImplementedBy? env name == some (name.str "_impl") then
+    "If a wildcard match introduced this constructor index, put `set_option backward.match.sparseCases false in` immediately before the definition containing the match, or write each constructor case explicitly."
+  else
+    "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile."
+
 def auditSource (roots : List Name) : CoreM (Json × Json) := do
   let env ← getEnv
   let records := provenanceExt.getState env
@@ -481,7 +545,7 @@ def auditSource (roots : List Name) : CoreM (Json × Json) := do
           let issues := numericBoundaryIssues env n
           unless issues.isEmpty do reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"Numeric source audit rejected: {issues}"
         else if (getExternAttrData? env n).isSome then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"extern source dependency: {n}"
-        if (Lean.Compiler.getImplementedBy? env n).isSome then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"implemented_by source dependency: {n}"
+        if (Lean.Compiler.getImplementedBy? env n).isSome then reject "source_audit" (dependencyHint env n) m!"implemented_by source dependency: {n}"
         if Lean.hasInitAttr env n then reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"initialized source dependency: {n}"
         let activeRewrite? := ((Lean.Compiler.CSimp.ext.getState env).map.find? n).map fun e =>
           { source := n, target := e.toDeclName, theoremName := e.thmName : Rewrite }
@@ -500,7 +564,9 @@ def auditSource (roots : List Name) : CoreM (Json × Json) := do
             ("dependencies", toJson #[evidence.owner.toString]), ("rewrites", .arr #[])]
           pending := evidence.owner :: pending
         else if let some record := records.find? n then
-          unless record.issues.isEmpty do withDeclaration (record.issueOrigin.getD n) do reject "source_audit" "Remove the unsupported source dependency or select a root whose dependency closure stays within the admitted pure profile." m!"Source audit rejected {n}: {record.issues}"
+          unless record.issues.isEmpty do
+            let origin := record.issueOrigin.getD n
+            withDeclaration origin do reject "source_audit" (dependencyHint env origin) m!"Source audit rejected {n}: {record.issues}"
           let mut evidence := #[]
           for rewrite in sortRewrites record.rewrites do
             evidence := evidence.push (← rewriteJson rewrite)
@@ -589,10 +655,8 @@ def exportProgramRoots (moduleName : String) (requested : Array Name) : CoreM Js
     let listType := obj [("name", str byteListKey), ("constructors", .arr #[nilCtor, consCtor])]
     let .arr original := exportedTypes | throwError "Invalid type inventory"
     exportedTypes := .arr (sortByName (original.push listType))
-  let api ← exportAPI exportedTypes
-  let selection := if roots.size == 1 then ("root", str roots[0]!.toString)
-    else ("roots", toJson (roots.map Name.toString))
-  return obj [("module", str moduleName), selection,
+  let api ← exportAPI exportedTypes (← exportParameters roots functions)
+  return obj [("module", str moduleName), ("roots", toJson (roots.map Name.toString)),
     ("types", exportedTypes), ("api", api), ("functions", .arr (sortByName functions)),
     ("claims", .arr #[]), ("rewrites", rewrites), ("provenance", provenance)]
 

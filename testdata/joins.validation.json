@@ -1,0 +1,151 @@
+{
+ "schema": "lean-go-validation/v3",
+ "module": "Joins",
+ "roots": [
+  "Joins.update"
+ ],
+ "status": "completed",
+ "ir_file_matches": true,
+ "ir_sha256": "6747243cccbdaeb0ed06eb4d389bf746e7731f51ff177c11ec01c3d04f2f4932",
+ "lean_version": "4.36.0",
+ "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+ "budget": {
+  "heartbeats": 200000,
+  "timeout_ms": 120000,
+  "memory_mb": 4096,
+  "process_timeout_ms": 3600000
+ },
+ "library": {
+  "producer/LeanGo/Validate.lean": "7830c3286b8a079fed88fe503cf01415e6be8a56750b22e71d1390a4ca9fe668",
+  "producer/LeanGo/Validate/Attr.lean": "921c765cd3d6b1d545b736cd6543b57835a3781fef49f6dc8c894268c42d0ccd",
+  "producer/LeanGo/Validate/Command.lean": "0d339efde8f8a40e9929b601773a163a2fe498e968aa08cc92f7ae7103707a74",
+  "producer/LeanGo/Validate/Meta.lean": "d48de3a6582762bd0b2c3d2c32a16eff0b0a7bc5427e0c947ee4d64d2f340a14",
+  "producer/LeanGo/Validate/Meta/Axioms.lean": "790d7bc6a6098f85e8910c31f708f65a1189afa5b06a7a753c9d5784e6171320",
+  "producer/LeanGo/Validate/Meta/Derive.lean": "dbf13a8a75c3e71d3c5c5bbbb06d9687bbb766699bdc0577d6fbf5720a0f65fd",
+  "producer/LeanGo/Validate/Meta/Load.lean": "0577ddf48ec969a97c6c5f0ffdb7f87d399a0cd46921778e9f193c8215707d86",
+  "producer/LeanGo/Validate/Meta/Tactic.lean": "c748899c721685aa7d3e4a693738e4617045afae8b9fff620efe3979e46652a4",
+  "producer/LeanGo/Validate/Prim.lean": "589a0dd044cb6f05880df329d048048dcacf7b0b8b976d24e9840646baa27ee6",
+  "producer/LeanGo/Validate/Semantics.lean": "931ca0afa704842954cf28127d917a68b0eb6b5902a813354180491fe3b7ba44",
+  "producer/LeanGo/Validate/Soundness.lean": "e77e6ebfce735dd1be5f935f8071417842ed1899025cb2fad2aa9188666da8b4",
+  "producer/LeanGo/Validate/Spec.lean": "d93b152c7319d94dd21a8c131c44cb9a5c5a9b8d87bae6fdec079faf602a846d",
+  "producer/LeanGo/Validate/Syntax.lean": "c648dce4dbd711439d6a0bfb600bbba47ecfd0d96a02d6555f3e08563f5974d3",
+  "producer/LeanGo/Validate/Value.lean": "988344d71b95ffbbb301a96acaa1ae337e0f7e5f9b19747a778e5e5c44c8d0f2",
+  "tool/lean-go/validate": "b537b2e2ae6d81287054a9bd46f172d56ff667de316e01f74fec7f487c95d0e6"
+ },
+ "program": "LeanGo.Validated.prog",
+ "specification_list": "LeanGo.Validated.spec",
+ "encodings": [
+  {
+   "type": "Joins.Count",
+   "status": "available"
+  },
+  {
+   "type": "Joins.Enabled",
+   "status": "available"
+  },
+  {
+   "type": "Joins.Nested",
+   "status": "available"
+  },
+  {
+   "type": "Joins.State",
+   "status": "available"
+  }
+ ],
+ "functions": [
+  {
+   "name": "Joins.add",
+   "params": [
+    "UInt32",
+    "UInt32"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Joins.add",
+   "specification": "Joins.add",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_0",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Joins.add»)\n  Joins.add",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Joins.update",
+   "params": [
+    "Joins.State",
+    "Joins.Count",
+    "Bool"
+   ],
+   "result": "Joins.State",
+   "kind": "source",
+   "source_owner": "Joins.update",
+   "specification": "Joins.update",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Joins.update»)\n  Joins.update",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "root": "Joins.update",
+   "closure": [
+    "Joins.update",
+    "Joins.add"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_0",
+   "theorem": "LeanGo.Validated.sound_0",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Joins.update\") Joins.update",
+   "explicit_theorem": "LeanGo.Validated.explicit_0",
+   "explicit_statement": "∀ (n : Nat) (state : Joins.State) (delta : Joins.Count) (flag : Bool) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Joins.update\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode delta, LeanGo.Validate.Encode.encode flag] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Joins.update state delta flag)",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_0_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Joins.update\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 0 }, nested := { count := { value := 1 } }, enabled := { value := false },\n          raw := 2781043260 },\n      LeanGo.Validate.Encode.encode { value := 1 }, LeanGo.Validate.Encode.encode false] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Joins.update\n        { count := { value := 0 }, nested := { count := { value := 1 } }, enabled := { value := false },\n          raw := 2781043260 }\n        { value := 1 } false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Joins.update\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 1 }, nested := { count := { value := 4294967295 } }, enabled := { value := true },\n          raw := 0 },\n      LeanGo.Validate.Encode.encode { value := 4294967295 }, LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Joins.update\n        { count := { value := 1 }, nested := { count := { value := 4294967295 } }, enabled := { value := true },\n          raw := 0 }\n        { value := 4294967295 } true))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Joins.update\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 4294967295 }, nested := { count := { value := 2781043260 } },\n          enabled := { value := false }, raw := 1 },\n      LeanGo.Validate.Encode.encode { value := 2781043260 }, LeanGo.Validate.Encode.encode false] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Joins.update\n        { count := { value := 4294967295 }, nested := { count := { value := 2781043260 } },\n          enabled := { value := false }, raw := 1 }\n        { value := 2781043260 } false))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_0_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Joins.update\"\n    [LeanGo.Validate.Encode.encode\n        { count := { value := 2781043260 }, nested := { count := { value := 0 } }, enabled := { value := true },\n          raw := 4294967295 },\n      LeanGo.Validate.Encode.encode { value := 0 }, LeanGo.Validate.Encode.encode true] =\n  some\n    (LeanGo.Validate.Encode.encode\n      (Joins.update\n        { count := { value := 2781043260 }, nested := { count := { value := 0 } }, enabled := { value := true },\n          raw := 4294967295 }\n        { value := 0 } true))",
+      "status": "checked"
+     }
+    ]
+   }
+  }
+ ],
+ "summary": {
+  "functions": 2,
+  "proved": 2,
+  "failed": 0,
+  "not_attempted": 0,
+  "roots": 1,
+  "roots_proved": 1,
+  "roots_witnessed": 1
+ }
+}

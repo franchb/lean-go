@@ -1,0 +1,91 @@
+name: Release evidence
+
+# Attaches the proof-to-Go walkthrough receipt, the commit it ran on and
+# SHA256SUMS to the GitHub release of a v* tag, as alpha.15-17 carried them.
+# The release must exist when this runs: create it from the tag first, or
+# re-run this workflow with workflow_dispatch once it exists. Existing assets
+# are never replaced.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the receipt to, for example v0.1.0-alpha.21'
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: '0'
+  GOTOOLCHAIN: local
+  GOWORK: 'off'
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  receipt:
+    name: Attach walkthrough receipt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Install pinned Lean release
+        run: |
+          archive="$RUNNER_TEMP/lean-4.36.0-linux.tar.zst"
+          curl --fail --location --retry 3 \
+            https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst \
+            --output "$archive"
+          printf '%s  %s\n' \
+            2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb \
+            "$archive" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/lean"
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP/lean" --strip-components=1
+          printf '%s\n' "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Verify toolchain and tag
+        run: |
+          test "$(go env GOVERSION)" = go1.27.4
+          go run ./cmd/lean-go doctor
+          case "$TAG" in v*) ;; *) echo "::error::$TAG is not a v* tag"; exit 1 ;; esac
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
+      - name: Run the proof-to-Go walkthrough
+        run: |
+          version="${TAG#v}"
+          case "$version" in
+            *-alpha.*) prefix="alpha${version##*-alpha.}" ;;
+            *) prefix="$version" ;;
+          esac
+          assets="$RUNNER_TEMP/release-assets"
+          mkdir -p "$assets"
+          go run ./cmd/lean-go-dev release-candidate > "$assets/$prefix-walkthrough.json"
+          jq -e --arg v "$version" '.status == "passed" and .candidate == $v' "$assets/$prefix-walkthrough.json"
+          git rev-parse HEAD > "$assets/$prefix-walkthrough.commit"
+          (cd "$assets" && sha256sum "$prefix-walkthrough.commit" "$prefix-walkthrough.json" > SHA256SUMS && cat SHA256SUMS)
+          echo "ASSETS=$assets" >> "$GITHUB_ENV"
+          echo "PREFIX=$prefix" >> "$GITHUB_ENV"
+      - name: Attach the receipt to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null; then
+            echo "::error::No GitHub release for $TAG yet. Create it, then re-run this workflow with workflow_dispatch (tag: $TAG)."
+            exit 1
+          fi
+          # Without --clobber, an existing asset of the same name fails the upload.
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+            "$ASSETS/$PREFIX-walkthrough.json" "$ASSETS/$PREFIX-walkthrough.commit" "$ASSETS/SHA256SUMS"

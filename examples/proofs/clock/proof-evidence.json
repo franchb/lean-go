@@ -1,0 +1,64 @@
+{
+  "assurance": "Kernel-replayed source statements; extraction and Go execution remain tested and trusted.",
+  "claims": [
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ClockContract.minutesBelow60",
+      "name": "ClockProofs.minutesBelow60",
+      "statement": "∀ (total : UInt32), LT.lt UInt32 instLTUInt32 (Clock.Hms.minutes (Clock.split total)) (OfNat.ofNat UInt32 60 (UInt32.instOfNat 60))"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ClockContract.recombines",
+      "name": "ClockProofs.recombines",
+      "statement": "∀ (total : UInt32), Eq UInt32 (Clock.join (Clock.split total)) total"
+    },
+    {
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "ClockContract.secondsBelow60",
+      "name": "ClockProofs.secondsBelow60",
+      "statement": "∀ (total : UInt32), LT.lt UInt32 instLTUInt32 (Clock.Hms.seconds (Clock.split total)) (OfNat.ofNat UInt32 60 (UInt32.instOfNat 60))"
+    }
+  ],
+  "contract_sha256": "6299cfc4c79b02173f3df5bd6e482f15b28577333d537dbfcf7809f362d2bcde",
+  "generated_manifest_sha256": "94856734539b06b817b574459ec42d136efeea73afbe77c8394576dbe71d874b",
+  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
+  "lean_version": "4.36.0",
+  "module": "Clock",
+  "project_inputs": {
+    "proof/ClockContract.lean": "61a3962ed902075022756d712f6df3cb99d3c1c59b0ae4a6ad7302721a92bd1d",
+    "proof/ClockProofs.lean": "85e8e9a4ac3e758b03749aa0f9d6a19b9581f6ae22957141b952828d50935783",
+    "source/Clock.lean": "debdd6358fa71278c827c1be9f4e5c1a488d356bf1f67e4718d52b7513d94385"
+  },
+  "roots": [
+    "Clock.join",
+    "Clock.split"
+  ],
+  "sandbox": "none",
+  "schema": "lean-go-proof-evidence/v5",
+  "tool_inputs": {
+    "producer/LeanGo/Proofs/Check.lean": "18424adfd8114a2d3ded2f064a4be53199d3c3f2b06b2da3ab73d9394c3b3fbd",
+    "producer/lean-toolchain": "582a63f8f9c5128067b688778c1051cf1464c3ca9d57b9325025c051c29b774a",
+    "tool/lean-go/pipeline": "0ab58ea43c0002036916072da849b4880bc297598e8a2ce6fd23fa79e62cf335",
+    "tool/lean-go/proofcheck": "0490f950fd94d57db2b2bb923c4a0e5c78c577cbb7005057286242fc8f05f909"
+  },
+  "trusted": [
+    "Lean kernel and the pinned Lean toolchain",
+    "runtime Lean sources, elaborated with macros and initializers",
+    "expected statements in the proof contract (human review)",
+    "Lean compiler and producer lowering to the IR (translation validation not bound)",
+    "IR-to-Go emitter and generated runtime (tested)",
+    "Go compiler",
+    "host during the proof build (not sandboxed)"
+  ],
+  "validation": "none"
+}

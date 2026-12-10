@@ -1,5 +1,7 @@
 # Multi-root extraction
 
+> This note predates the Go command: its Python commands (`uv`, `scripts/*.py`, the `lean-go-tools` wheel) no longer exist. For the current commands see [docs/cli.md](../cli.md).
+
 Several ordinary Lean functions can be extracted into one Go package. Their
 dependency closures are combined, with one copy of each nominal type, constructor,
 helper function and runtime. This lets Go consumers compose typed functions without
@@ -83,5 +85,5 @@ The original audited normalizer remains a separate profile.
 
 This milestone does not add polymorphism, generic collections, external Lake
 packages or an end-to-end proof of extraction correctness. Broad generic
-collections remain deferred. The [design](../superpowers/specs/2026-11-12-lean-go-multiroot-design.md)
+collections remain deferred. The [design](https://github.com/franchb/lean-go/blob/v0.1.0-alpha.15/docs/superpowers/specs/2026-11-12-lean-go-multiroot-design.md)
 records the selection and compatibility contract.
