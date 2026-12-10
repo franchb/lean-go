@@ -94,6 +94,8 @@ jobs:
       # The recorded admission diagnostics and the byte comparison of every
       # tracked artifact with a fresh in-process regeneration.
       LEAN_GO_PARITY: '1'
+      # Compiled demo binaries against Lean, on the host and under qemu.
+      LEAN_GO_BINARY_DIFFERENTIAL: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -166,6 +168,11 @@ jobs:
           --revalidate
       - name: Verify release-candidate proof-to-Go walkthrough
         run: go run ./cmd/lean-go-dev release-candidate > "$RUNNER_TEMP/lean-go-candidate-receipt.json"
+      - name: Install qemu user-mode emulators
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-user-static
+          qemu-aarch64-static --version
       - name: Native Lean comparison and fresh regeneration
         run: go test -count=1 -timeout=60m ./...
       - name: Generated-program semantic comparison
@@ -201,6 +208,26 @@ jobs:
             ${{ runner.temp }}/lean-go-differential/**/consumer/native/manifest.json
             ${{ runner.temp }}/lean-go-differential/**/consumer/statemachine/*.go
             ${{ runner.temp }}/lean-go-differential/**/consumer/statemachine/manifest.json
+      - name: Compiled demo binaries against Lean on eight targets
+        run: >-
+          go run ./cmd/lean-go-dev binary-differential --cases 2000 --seed 0
+          --require-run 'linux/amd64 GOAMD64=v1'
+          --require-run 'linux/386 GO386=sse2'
+          --require-run linux/arm64
+          --require-run 'linux/arm GOARM=7'
+          --require-run linux/riscv64
+          --require-run linux/ppc64le
+          --require-run linux/s390x
+          --report "$RUNNER_TEMP/lean-go-binary-differential.json"
+          > /dev/null
+      - name: Preserve binary differential report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary-differential-report
+          retention-days: 14
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/lean-go-binary-differential.json
       - name: Preserve candidate walkthrough receipt
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
