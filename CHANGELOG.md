@@ -10,6 +10,13 @@ same tag or commit.
 
 Development changes after `v0.1.0-alpha.20`:
 
+- The [Adler-32 example](examples/proofs/adler32#independent-chunks) adds
+  the root `Adler32.combine` and the generated `RunCombine(left, right,
+  rightLength, limits)`, which computes the checksum of a concatenation
+  from two independently seeded checksums and the byte length of the right
+  chunk, for any `uint64` length. Lean proves it equals a fresh checksum of
+  the concatenated bytes (`combine_spec`); the oracle model package gains
+  `Combine`. The ten demos carry 64 claims.
 - `lean-go init DIR` writes a starter proof project, the clamp example's
   source, proofs and contract, to a new or empty directory and prints the
   `generate` and `check-proofs` commands to run next.

@@ -50,7 +50,7 @@ var fastRoots = map[string][]string{
 	"reduced":    {"Reduced.run"},
 	"trees":      nil, // recursive type and function
 	"wide":       {"Wide.compute"},
-	"adler32":    {"Adler32.checksum", "Adler32.initial"}, // Adler32.update is a byte fold
+	"adler32":    {"Adler32.checksum", "Adler32.combine", "Adler32.initial"}, // Adler32.update is a byte fold
 	"bytes":      {"ByteCodec.decodeBE", "ByteCodec.decodeLE", "ByteCodec.encodeBE", "ByteCodec.encodeLE"},
 	"clamp":      {"Clamp.clamp"},
 	"crc16":      {"Crc16.updateByte"}, // Crc16.update is a byte fold

@@ -150,8 +150,8 @@ func TestProofDemoInventory(t *testing.T) {
 			total += len(want)
 		})
 	}
-	if total != 63 {
-		t.Errorf("%d source claims across the demos, want 63", total)
+	if total != 64 {
+		t.Errorf("%d source claims across the demos, want 64", total)
 	}
 }
 

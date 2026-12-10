@@ -485,13 +485,13 @@ current validation library.
 | header | `examples/proofs/header/header.validation.json` | 2 / 2 | 2 / 2 | 2 / 2 | – | – |
 | wire16 | `examples/proofs/wire16/wire16.validation.json` | 5 / 5 | 5 / 5 | 5 / 5 | – | – |
 | crc16 | `examples/proofs/crc16/crc16.validation.json` | 3 / 3 | 2 / 2 | 2 / 2 | – | – |
-| adler32 | `examples/proofs/adler32/adler32.validation.json` | 5 / 5 | 3 / 3 | 3 / 3 | – | – |
+| adler32 | `examples/proofs/adler32/adler32.validation.json` | 11 / 11 | 4 / 4 | 4 / 4 | – | – |
 | normalizer | `examples/proofs/normalizer/normalizer.validation.json` | 3 / 3 | 1 / 1 | 1 / 1 | – | – |
 | clock | `examples/proofs/clock/clock.validation.json` | 2 / 2 | 2 / 2 | 2 / 2 | – | – |
 | format dns | `examples/formats/dns/dns.validation.json` | 14 / 14 | 3 / 3 | 3 / 3 | – | – |
 | format header | `examples/formats/header/header.validation.json` | 7 / 7 | 4 / 4 | 4 / 4 | – | – |
 | format udp | `examples/formats/udp/udp.validation.json` | 7 / 7 | 4 / 4 | 4 / 4 | – | – |
-| **total** | 24 programs | **95 / 95** | **61 / 61** | **61 / 61** | | |
+| **total** | 24 programs | **101 / 101** | **62 / 62** | **62 / 62** | | |
 <!-- validation-coverage:end -->
 
 Every tracked function and root is proved under the default budget, and

@@ -23,7 +23,7 @@ The [guide](../../docs/oracle-testing.md) explains the method and when to use it
 | `fast/adler32.go` | `UpdateAdler32`: sums in blocks of up to `AdlerBlock` = 5,552 bytes, eight bytes per iteration, reduces once per block |
 | `fast/crc16.go` | `UpdateCRC16`: two 256-entry tables, two bytes per lookup pair |
 | `fast/oracle_test.go` | The harness (`checkAdler`, `checkCRC`), fuzz-input decoding, the shared seed corpus, a shrinker |
-| `fast/differential_test.go` | Seed, random-chunking, exhaustive CRC-step and known-value tests; `FuzzAdler32`, `FuzzCRC16` |
+| `fast/differential_test.go` | Seed, random-chunking, exhaustive CRC-step and known-value tests, a check that the model's `Combine` joins fast checksums of split input; `FuzzAdler32`, `FuzzCRC16` |
 | `fast/bugs_test.go` | Three deliberately wrong variants, each with a test that the harness finds and shrinks a counterexample |
 | `fast/bound_test.go` | Derives the largest safe Adler-32 block size and checks it against `AdlerBlock` |
 | `fast/bench_test.go` | Fast, model and `hash/adler32` benchmarks |

@@ -7,9 +7,30 @@ func Checksum(state State) uint32 {
 	return (state.High << 16) | state.Low
 }
 
+// Combine is the Lean function Adler32.combine.
+func Combine(left uint32, right uint32, rightLength uint64) uint32 {
+	return Checksum(combineState(unpack(left), unpack(right), rightLength))
+}
+
+// combineState implements the Lean function Adler32.combineState.
+func combineState(v1 State, v2 State, v3 uint64) State {
+	v10 := residue(v1.Low + uint32(65520))
+	return State{Low: residue(v10 + v2.Low), High: residue((v1.High + v2.High) + residue(v10*lengthResidue(v3)))}
+}
+
+// fold16 implements the Lean function Adler32.fold16.
+func fold16(v1 uint32) uint32 {
+	return (v1 & uint32(65535)) + ((v1 >> 16) * uint32(15))
+}
+
 // Initial is the Lean function Adler32.initial.
 func Initial() State {
 	return State{Low: uint32(1), High: uint32(0)}
+}
+
+// lengthResidue implements the Lean function Adler32.lengthResidue.
+func lengthResidue(v1 uint64) uint32 {
+	return residue(residue(uint32(v1)) + (uint32(225) * residue(uint32(v1>>32))))
 }
 
 // reduce implements the Lean function Adler32.reduce.
@@ -20,10 +41,20 @@ func reduce(v1 uint32) uint32 {
 	return v1 - uint32(65521)
 }
 
+// residue implements the Lean function Adler32.residue.
+func residue(v1 uint32) uint32 {
+	return reduce(fold16(fold16(v1)))
+}
+
 // step implements the Lean function Adler32.step.
 func step(v1 State, v2 uint8) State {
 	v7 := reduce(v1.Low + uint32(v2))
 	return State{Low: v7, High: reduce(v1.High + v7)}
+}
+
+// unpack implements the Lean function Adler32.unpack.
+func unpack(v1 uint32) State {
+	return State{Low: v1 & uint32(65535), High: v1 >> 16}
 }
 
 // Update is the Lean function Adler32.update, a left fold of Adler32.step

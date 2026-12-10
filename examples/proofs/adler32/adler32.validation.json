@@ -3,12 +3,13 @@
  "module": "Adler32",
  "roots": [
   "Adler32.checksum",
+  "Adler32.combine",
   "Adler32.initial",
   "Adler32.update"
  ],
  "status": "completed",
  "ir_file_matches": true,
- "ir_sha256": "f12239f3e47eb38c87e1e53c855df8f7bfe50a3a30c476eea2c721241b054336",
+ "ir_sha256": "4c9965c990c32fc8f4b3bf0c868417b25d7a848ab89f1f7faae33a1b656dbcb5",
  "lean_version": "4.36.0",
  "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
  "budget": {
@@ -62,6 +63,64 @@
    ]
   },
   {
+   "name": "Adler32.combine",
+   "params": [
+    "UInt32",
+    "UInt32",
+    "UInt64"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Adler32.combine",
+   "specification": "Adler32.combine",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_1",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.combine»)\n  Adler32.combine",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Adler32.combineState",
+   "params": [
+    "Adler32.State",
+    "Adler32.State",
+    "UInt64"
+   ],
+   "result": "Adler32.State",
+   "kind": "source",
+   "source_owner": "Adler32.combineState",
+   "specification": "Adler32.combineState",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_2",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Adler32.combineState»)\n  Adler32.combineState",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Adler32.fold16",
+   "params": [
+    "UInt32"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Adler32.fold16",
+   "specification": "Adler32.fold16",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_3",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.fold16»)\n  Adler32.fold16",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
    "name": "Adler32.initial",
    "params": [],
    "result": "Adler32.State",
@@ -69,8 +128,26 @@
    "source_owner": "Adler32.initial",
    "specification": "Adler32.initial",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_1",
+   "theorem": "LeanGo.Validated.obl_4",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.initial»)\n  Adler32.initial",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Adler32.lengthResidue",
+   "params": [
+    "UInt64"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Adler32.lengthResidue",
+   "specification": "Adler32.lengthResidue",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_5",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec)\n    LeanGo.Validated.prog.«Adler32.lengthResidue»)\n  Adler32.lengthResidue",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -87,8 +164,26 @@
    "source_owner": "Adler32.reduce",
    "specification": "Adler32.reduce",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_2",
+   "theorem": "LeanGo.Validated.obl_6",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.reduce»)\n  Adler32.reduce",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Adler32.residue",
+   "params": [
+    "UInt32"
+   ],
+   "result": "UInt32",
+   "kind": "source",
+   "source_owner": "Adler32.residue",
+   "specification": "Adler32.residue",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_7",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.residue»)\n  Adler32.residue",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -106,8 +201,26 @@
    "source_owner": "Adler32.step",
    "specification": "Adler32.step",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_3",
+   "theorem": "LeanGo.Validated.obl_8",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.step»)\n  Adler32.step",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ]
+  },
+  {
+   "name": "Adler32.unpack",
+   "params": [
+    "UInt32"
+   ],
+   "result": "Adler32.State",
+   "kind": "source",
+   "source_owner": "Adler32.unpack",
+   "specification": "Adler32.unpack",
+   "status": "proved",
+   "theorem": "LeanGo.Validated.obl_9",
+   "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.unpack»)\n  Adler32.unpack",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -125,7 +238,7 @@
    "source_owner": "Adler32.update",
    "specification": "Adler32.update: List.foldl Adler32.step over Adler32.State",
    "status": "proved",
-   "theorem": "LeanGo.Validated.obl_4",
+   "theorem": "LeanGo.Validated.obl_10",
    "statement": "LeanGo.Validate.Callable.Rel Eq\n  (LeanGo.Validate.evalBody (LeanGo.Validate.Spec.env LeanGo.Validated.spec) LeanGo.Validated.prog.«Adler32.update»)\n  Adler32.update",
    "axioms": [
     "Classical.choice",
@@ -179,16 +292,23 @@
    }
   },
   {
-   "root": "Adler32.initial",
+   "root": "Adler32.combine",
    "closure": [
-    "Adler32.initial"
+    "Adler32.combine",
+    "Adler32.unpack",
+    "Adler32.combineState",
+    "Adler32.residue",
+    "Adler32.fold16",
+    "Adler32.reduce",
+    "Adler32.lengthResidue",
+    "Adler32.checksum"
    ],
    "status": "proved",
    "prefixed_theorem": "LeanGo.Validated.prefixed_1",
    "theorem": "LeanGo.Validated.sound_1",
-   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Adler32.initial\") Adler32.initial",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Adler32.combine\") Adler32.combine",
    "explicit_theorem": "LeanGo.Validated.explicit_1",
-   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Adler32.initial\" [] = some v → v = LeanGo.Validate.Encode.encode Adler32.initial",
+   "explicit_statement": "∀ (n : Nat) (left right : UInt32) (rightLength : UInt64) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Adler32.combine\"\n        [LeanGo.Validate.Encode.encode left, LeanGo.Validate.Encode.encode right,\n          LeanGo.Validate.Encode.encode rightLength] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Adler32.combine left right rightLength)",
    "axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -200,6 +320,49 @@
     "cases": [
      {
       "theorem": "LeanGo.Validated.witness_1_0",
+      "statement": "LeanGo.Validated.prog.run 64 \"Adler32.combine\"\n    [LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode 1,\n      LeanGo.Validate.Encode.encode 18446744073709551615] =\n  some (LeanGo.Validate.Encode.encode (Adler32.combine 0 1 18446744073709551615))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_1",
+      "statement": "LeanGo.Validated.prog.run 64 \"Adler32.combine\"\n    [LeanGo.Validate.Encode.encode 1, LeanGo.Validate.Encode.encode 4294967295,\n      LeanGo.Validate.Encode.encode 11944489850714860875] =\n  some (LeanGo.Validate.Encode.encode (Adler32.combine 1 4294967295 11944489850714860875))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_2",
+      "statement": "LeanGo.Validated.prog.run 64 \"Adler32.combine\"\n    [LeanGo.Validate.Encode.encode 4294967295, LeanGo.Validate.Encode.encode 2781043260,\n      LeanGo.Validate.Encode.encode 0] =\n  some (LeanGo.Validate.Encode.encode (Adler32.combine 4294967295 2781043260 0))",
+      "status": "checked"
+     },
+     {
+      "theorem": "LeanGo.Validated.witness_1_3",
+      "statement": "LeanGo.Validated.prog.run 64 \"Adler32.combine\"\n    [LeanGo.Validate.Encode.encode 2781043260, LeanGo.Validate.Encode.encode 0, LeanGo.Validate.Encode.encode 1] =\n  some (LeanGo.Validate.Encode.encode (Adler32.combine 2781043260 0 1))",
+      "status": "checked"
+     }
+    ]
+   }
+  },
+  {
+   "root": "Adler32.initial",
+   "closure": [
+    "Adler32.initial"
+   ],
+   "status": "proved",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
+   "theorem": "LeanGo.Validated.sound_2",
+   "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Adler32.initial\") Adler32.initial",
+   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_statement": "∀ (n : Nat) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Adler32.initial\" [] = some v → v = LeanGo.Validate.Encode.encode Adler32.initial",
+   "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+   ],
+   "witnesses": {
+    "status": "checked",
+    "fuel": 64,
+    "cases": [
+     {
+      "theorem": "LeanGo.Validated.witness_2_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Adler32.initial\" [] = some (LeanGo.Validate.Encode.encode Adler32.initial)",
       "status": "checked"
      }
@@ -214,10 +377,10 @@
     "Adler32.reduce"
    ],
    "status": "proved",
-   "prefixed_theorem": "LeanGo.Validated.prefixed_2",
-   "theorem": "LeanGo.Validated.sound_2",
+   "prefixed_theorem": "LeanGo.Validated.prefixed_3",
+   "theorem": "LeanGo.Validated.sound_3",
    "statement": "∀ (n : Nat),\n  LeanGo.Validate.Callable.Rel LeanGo.Validate.Approx (LeanGo.Validated.prog.run n \"Adler32.update\") Adler32.update",
-   "explicit_theorem": "LeanGo.Validated.explicit_2",
+   "explicit_theorem": "LeanGo.Validated.explicit_3",
    "explicit_statement": "∀ (n : Nat) (state : Adler32.State) (bytes : List UInt8) (v : LeanGo.Validate.Value),\n  LeanGo.Validated.prog.run n \"Adler32.update\"\n        [LeanGo.Validate.Encode.encode state, LeanGo.Validate.Encode.encode bytes] =\n      some v →\n    v = LeanGo.Validate.Encode.encode (Adler32.update state bytes)",
    "axioms": [
     "Classical.choice",
@@ -229,22 +392,22 @@
     "fuel": 64,
     "cases": [
      {
-      "theorem": "LeanGo.Validated.witness_2_0",
+      "theorem": "LeanGo.Validated.witness_3_0",
       "statement": "LeanGo.Validated.prog.run 64 \"Adler32.update\"\n    [LeanGo.Validate.Encode.encode { low := 0, high := 1 }, LeanGo.Validate.Encode.encode [165]] =\n  some (LeanGo.Validate.Encode.encode (Adler32.update { low := 0, high := 1 } [165]))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_1",
+      "theorem": "LeanGo.Validated.witness_3_1",
       "statement": "LeanGo.Validated.prog.run 64 \"Adler32.update\"\n    [LeanGo.Validate.Encode.encode { low := 1, high := 4294967295 }, LeanGo.Validate.Encode.encode [0, 255, 1, 90]] =\n  some (LeanGo.Validate.Encode.encode (Adler32.update { low := 1, high := 4294967295 } [0, 255, 1, 90]))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_2",
+      "theorem": "LeanGo.Validated.witness_3_2",
       "statement": "LeanGo.Validated.prog.run 64 \"Adler32.update\"\n    [LeanGo.Validate.Encode.encode { low := 4294967295, high := 2781043260 }, LeanGo.Validate.Encode.encode []] =\n  some (LeanGo.Validate.Encode.encode (Adler32.update { low := 4294967295, high := 2781043260 } []))",
       "status": "checked"
      },
      {
-      "theorem": "LeanGo.Validated.witness_2_3",
+      "theorem": "LeanGo.Validated.witness_3_3",
       "statement": "LeanGo.Validated.prog.run 64 \"Adler32.update\"\n    [LeanGo.Validate.Encode.encode { low := 2781043260, high := 0 }, LeanGo.Validate.Encode.encode [165]] =\n  some (LeanGo.Validate.Encode.encode (Adler32.update { low := 2781043260, high := 0 } [165]))",
       "status": "checked"
      }
@@ -253,12 +416,12 @@
   }
  ],
  "summary": {
-  "functions": 5,
-  "proved": 5,
+  "functions": 11,
+  "proved": 11,
   "failed": 0,
   "not_attempted": 0,
-  "roots": 3,
-  "roots_proved": 3,
-  "roots_witnessed": 3
+  "roots": 4,
+  "roots_proved": 4,
+  "roots_witnessed": 4
  }
 }

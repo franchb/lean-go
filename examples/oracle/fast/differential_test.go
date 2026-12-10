@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"testing"
 
+	adlermodel "example.com/lean-go-oracle/model/adler32"
 	crcmodel "example.com/lean-go-oracle/model/crc16"
 )
 
@@ -130,6 +131,23 @@ func TestKnownValues(t *testing.T) {
 		chunks := randomChunks(r, r.IntN(200<<10))
 		if got, want := UpdateAdler32(AdlerInit, bytes.Join(chunks, nil)), adler32.Checksum(bytes.Join(chunks, nil)); got != want {
 			t.Fatalf("hash/adler32 %#08x, fast %#08x", want, got)
+		}
+	}
+}
+
+// The model's proved Combine joins fast checksums of independently processed
+// halves; the result must be the standard library's checksum of the whole.
+func TestModelCombinesFastChecksums(t *testing.T) {
+	r := rand.New(rand.NewPCG(3, 4))
+	for range 50 {
+		data := make([]byte, r.IntN(20<<10))
+		for i := range data {
+			data[i] = byte(r.Uint32())
+		}
+		cut := r.IntN(len(data) + 1)
+		left, right := UpdateAdler32(AdlerInit, data[:cut]), UpdateAdler32(AdlerInit, data[cut:])
+		if got, want := adlermodel.Combine(left, right, uint64(len(data)-cut)), adler32.Checksum(data); got != want {
+			t.Fatalf("length %d, cut %d: %#08x, want %#08x", len(data), cut, got, want)
 		}
 	}
 }

@@ -83,7 +83,7 @@ var Packages = []Package{
 	demo("header", "HeaderCodec", "HeaderCodec.encode", "HeaderCodec.parse"),
 	demo("wire16", "Wire16", "Wire16.classify", "Wire16.decodeBE", "Wire16.encode", "Wire16.encodeBE", "Wire16.parse"),
 	demo("crc16", "Crc16", "Crc16.update", "Crc16.updateByte"),
-	demo("adler32", "Adler32", "Adler32.checksum", "Adler32.initial", "Adler32.update"),
+	demo("adler32", "Adler32", "Adler32.checksum", "Adler32.combine", "Adler32.initial", "Adler32.update"),
 	demo("normalizer", "Normalizer", "Normalizer.normalize"),
 	demo("clock", "Clock", "Clock.join", "Clock.split"),
 	// The models of the oracle example: native packages of the proved
@@ -91,7 +91,7 @@ var Packages = []Package{
 	// carry their own evidence, which binds the proved claims to the model
 	// bytes the example's tests compare against.
 	{Package: "examples/oracle/model/adler32", IR: "examples/proofs/adler32/adler32.ir.json", SourceDir: "examples/proofs/adler32/source",
-		Module: "Adler32", Roots: []string{"Adler32.checksum", "Adler32.initial", "Adler32.update"},
+		Module: "Adler32", Roots: []string{"Adler32.checksum", "Adler32.combine", "Adler32.initial", "Adler32.update"},
 		Contract: "examples/proofs/adler32/proof-contract.json", Evidence: "examples/oracle/model/adler32-proof-evidence.json", Mode: "native"},
 	{Package: "examples/oracle/model/crc16", IR: "examples/proofs/crc16/crc16.ir.json", SourceDir: "examples/proofs/crc16/source",
 		Module: "Crc16", Roots: []string{"Crc16.update", "Crc16.updateByte"},

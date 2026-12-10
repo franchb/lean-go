@@ -155,9 +155,48 @@ func natChecksum(v1 natState) uint32 {
 	return (v1.High << 16) | v1.Low
 }
 
+// natCombine implements the Lean function Adler32.combine.
+func natCombine(v1 uint32, v2 uint32, v3 uint64) uint32 {
+	return natChecksum(natCombineState(natUnpack(v1), natUnpack(v2), v3))
+}
+
+// natCombineState implements the Lean function Adler32.combineState.
+func natCombineState(v1 natState, v2 natState, v3 uint64) natState {
+	v10 := natResidue(v1.Low + uint32(65520))
+	return natState{Low: natResidue(v10 + v2.Low), High: natResidue((v1.High + v2.High) + natResidue(v10*natLengthResidue(v3)))}
+}
+
+// natFold16 implements the Lean function Adler32.fold16.
+func natFold16(v1 uint32) uint32 {
+	return (v1 & uint32(65535)) + ((v1 >> 16) * uint32(15))
+}
+
 // natInitial implements the Lean function Adler32.initial.
 func natInitial() natState {
 	return natState{Low: uint32(1), High: uint32(0)}
+}
+
+// natLengthResidue implements the Lean function Adler32.lengthResidue.
+func natLengthResidue(v1 uint64) uint32 {
+	return natResidue(natResidue(uint32(v1)) + (uint32(225) * natResidue(uint32(v1>>32))))
+}
+
+// natReduce implements the Lean function Adler32.reduce.
+func natReduce(v1 uint32) uint32 {
+	if v1 < uint32(65521) {
+		return v1
+	}
+	return v1 - uint32(65521)
+}
+
+// natResidue implements the Lean function Adler32.residue.
+func natResidue(v1 uint32) uint32 {
+	return natReduce(natFold16(natFold16(v1)))
+}
+
+// natUnpack implements the Lean function Adler32.unpack.
+func natUnpack(v1 uint32) natState {
+	return natState{Low: v1 & uint32(65535), High: v1 >> 16}
 }
 
 // fastIn1 converts a well-formed Adler32.State node; false means fall back.
@@ -242,8 +281,14 @@ func fastCovers0(l Limits) bool {
 }
 
 // fastCovers1 reports whether l is valid and covers the static worst case of
-// Adler32.initial in every dimension.
+// Adler32.combine in every dimension.
 func fastCovers1(l Limits) bool {
+	return 3 <= l.MaxNodes && l.MaxNodes <= 65536 && 2 <= l.MaxDepth && l.MaxDepth <= 4096 && 3 <= l.MaxOutputNodes && l.MaxOutputNodes <= 131072 && 146 <= l.MaxAllocations && l.MaxAllocations <= 65536 && 223 <= l.MaxSteps && l.MaxSteps <= 4194304 && 5 <= l.MaxFrames && l.MaxFrames <= 8192 && 223 <= l.MaxSlots && l.MaxSlots <= 1048576
+}
+
+// fastCovers4 reports whether l is valid and covers the static worst case of
+// Adler32.initial in every dimension.
+func fastCovers4(l Limits) bool {
 	return 1 <= l.MaxNodes && l.MaxNodes <= 65536 && 2 <= l.MaxDepth && l.MaxDepth <= 4096 && 3 <= l.MaxOutputNodes && l.MaxOutputNodes <= 131072 && 3 <= l.MaxAllocations && l.MaxAllocations <= 65536 && 4 <= l.MaxSteps && l.MaxSteps <= 4194304 && 1 <= l.MaxFrames && l.MaxFrames <= 8192 && 3 <= l.MaxSlots && l.MaxSlots <= 1048576
 }
 
@@ -262,6 +307,23 @@ func fastRun(entry int, args []*node, l Limits) (*node, bool) {
 		return apiUInt32Node(natChecksum(x0)), true
 	case 1:
 		if !fastCovers1(l) {
+			return nil, false
+		}
+		x0, ok := apiReadUInt32(args[0])
+		if !ok {
+			return nil, false
+		}
+		x1, ok := apiReadUInt32(args[1])
+		if !ok {
+			return nil, false
+		}
+		x2, ok := apiReadUInt64(args[2])
+		if !ok {
+			return nil, false
+		}
+		return apiUInt32Node(natCombine(x0, x1, x2)), true
+	case 4:
+		if !fastCovers4(l) {
 			return nil, false
 		}
 		return fastOut1(natInitial()), true
@@ -299,10 +361,30 @@ func RunChecksum(a0 State, l Limits) (uint32, error) {
 	return value, nil
 }
 
+// RunCombine invokes its selected Lean root through RunRoot and its existing limits, or natively
+// when the limits cover the root's static worst case.
+func RunCombine(a0 uint32, a1 uint32, a2 uint64, l Limits) (uint32, error) {
+	if fastCovers1(l) {
+		x0 := a0
+		x1 := a1
+		x2 := a2
+		return natCombine(x0, x1, x2), nil
+	}
+	out, err := RunRoot("Adler32.combine", []Value{{n: apiUInt32Node(a0)}, {n: apiUInt32Node(a1)}, {n: apiUInt64Node(a2)}}, l)
+	if err != nil {
+		return 0, err
+	}
+	value, ok := apiReadUInt32(out.n)
+	if !ok {
+		return 0, ErrMalformed
+	}
+	return value, nil
+}
+
 // RunInitial invokes its selected Lean root through RunRoot and its existing limits, or natively
 // when the limits cover the root's static worst case.
 func RunInitial(l Limits) (State, error) {
-	if fastCovers1(l) {
+	if fastCovers4(l) {
 		return State{v: Value{fastOut1(natInitial())}}, nil
 	}
 	out, err := RunRoot("Adler32.initial", []Value{}, l)
@@ -315,7 +397,7 @@ func RunInitial(l Limits) (State, error) {
 	value := State{v: Value{out.n}}
 	return value, nil
 }
-func scalarFunc2(b *budget, depth int, v1 uint32) (uint32, error) {
+func scalarFunc6(b *budget, depth int, v1 uint32) (uint32, error) {
 	if err := b.enter(4, depth); err != nil {
 		return 0, err
 	}
@@ -336,7 +418,7 @@ func scalarFunc2(b *budget, depth int, v1 uint32) (uint32, error) {
 	v4 := v1 - v2
 	return v4, nil
 }
-func scalarFunc3(b *budget, depth int, v1 [2]uint32, v2 uint8) ([2]uint32, error) {
+func scalarFunc8(b *budget, depth int, v1 [2]uint32, v2 uint8) ([2]uint32, error) {
 	if err := b.enter(10, depth); err != nil {
 		return [2]uint32{}, err
 	}
@@ -350,7 +432,7 @@ func scalarFunc3(b *budget, depth int, v1 [2]uint32, v2 uint8) ([2]uint32, error
 	}
 	v5 := uint32(v2)
 	v6 := v3 + v5
-	v7, err := scalarFunc2(b, depth+1, v6)
+	v7, err := scalarFunc6(b, depth+1, v6)
 	if err != nil {
 		return [2]uint32{}, err
 	}
@@ -358,7 +440,7 @@ func scalarFunc3(b *budget, depth int, v1 [2]uint32, v2 uint8) ([2]uint32, error
 		return [2]uint32{}, ErrResource
 	}
 	v8 := v4 + v7
-	v9, err := scalarFunc2(b, depth+1, v8)
+	v9, err := scalarFunc6(b, depth+1, v8)
 	if err != nil {
 		return [2]uint32{}, err
 	}
@@ -395,7 +477,7 @@ func RunUpdate(state State, data []byte, l Limits) (State, error) {
 		if !b.scalarWork(4, 0) {
 			return State{}, ErrResource
 		}
-		next, err := scalarFunc3(&b, i+1, words, value)
+		next, err := scalarFunc8(&b, i+1, words, value)
 		if err != nil {
 			return State{}, err
 		}

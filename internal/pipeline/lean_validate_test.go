@@ -22,7 +22,7 @@ type validationExample struct {
 var (
 	validateClamp   = validationExample{"clamp", "../../examples/proofs/clamp/source", "Clamp", []string{"Clamp.clamp"}}
 	validateLocal   = validationExample{"local", "../../examples/modules", "Local", []string{"Local.run"}}
-	validateAdler32 = validationExample{"adler32", "../../examples/proofs/adler32/source", "Adler32", []string{"Adler32.checksum", "Adler32.initial", "Adler32.update"}}
+	validateAdler32 = validationExample{"adler32", "../../examples/proofs/adler32/source", "Adler32", []string{"Adler32.checksum", "Adler32.combine", "Adler32.initial", "Adler32.update"}}
 	validateDNS     = validationExample{"dns", "../../examples/formats/dns/source", "DnsHeader", []string{"DnsHeader.parse", "DnsHeader.serialize", "DnsHeader.validate"}}
 )
 

@@ -3,6 +3,16 @@
   "claims": [
     {
       "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "expected": "Adler32Contract.combine_spec",
+      "name": "Adler32CombineProofs.combine_spec",
+      "statement": "∀ (xs : List UInt8) (ys : List UInt8) (n : UInt64), Eq Nat (UInt64.toNat n) (List.length UInt8 ys) → Eq UInt32 (Adler32.combine (Adler32.checksum (Adler32.update Adler32.initial xs)) (Adler32.checksum (Adler32.update Adler32.initial ys)) n) (Adler32.checksum (Adler32.update Adler32.initial (HAppend.hAppend (List UInt8) (List UInt8) (List UInt8) (instHAppendOfAppend (List UInt8) (List.instAppend UInt8)) xs ys)))"
+    },
+    {
+      "axioms": [
         "Quot.sound",
         "propext"
       ],
@@ -38,18 +48,20 @@
       "statement": "∀ (s : Adler32.State) (b : UInt8), Adler32Contract.reduced s → Eq (Prod Nat Nat) (Adler32Contract.observe (Adler32.step s b)) (Adler32Contract.referenceByte (Adler32Contract.observe s) b)"
     }
   ],
-  "contract_sha256": "e8e87aedc576e539015a11f3668d31f996c603bbde9246424b92a72074e40b65",
-  "generated_manifest_sha256": "f1110f8091ee5c04068bb60888ee2b803bddd50620bc47898df5f448c69a9bef",
+  "contract_sha256": "376ce909bee46652d224122b3b638fbde74e35dbfe146ae55c593c5f44ab1ab5",
+  "generated_manifest_sha256": "f220e8c1c036a79102d0cce2f7147da8e4dac9f20475acef0a90fe1d245a2b00",
   "lean_commit": "611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9",
   "lean_version": "4.36.0",
   "module": "Adler32",
   "project_inputs": {
-    "proof/Adler32Contract.lean": "fce39171e895654d0313b4e38bc1b17729444da113436de23ba1bbf2addad737",
-    "proof/Adler32Proofs.lean": "c9cc0e38b555b4f16117ee37911eadbf219f56207ddf23a7d00f2922357a8546",
-    "source/Adler32.lean": "9263491c9a5af3553ca52f3997f37bff7e10291cc929c509ef20fa1508bf9c69"
+    "proof/Adler32CombineProofs.lean": "8128923c746fd03fc462c7b9d4eb1a05217a4410ecb575d2af1e327ede7f1368",
+    "proof/Adler32Contract.lean": "b1712621818d34f91e347a700da9d3361f716b73fe495b889154ea36d950e702",
+    "proof/Adler32Proofs.lean": "046aa88f12718e829b55d1fe9af95443caa79abd5af2a7f6b9884f97b1962291",
+    "source/Adler32.lean": "f94a2d3d8eb502bcaa9b97ebfca8d87f8ca0e5b5a17a9f4ae64ab0ebceb5cce9"
   },
   "roots": [
     "Adler32.checksum",
+    "Adler32.combine",
     "Adler32.initial",
     "Adler32.update"
   ],
