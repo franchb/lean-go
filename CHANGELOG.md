@@ -8,7 +8,23 @@ same tag or commit.
 
 ## Unreleased
 
-Development changes after `v0.1.0-alpha.20`:
+Development changes after `v0.1.0-alpha.21` will appear here.
+
+## v0.1.0-alpha.21 (2026-12-10)
+
+Proof evidence moves to `lean-go-proof-evidence/v5`, `check-proofs` can run its
+checker in a sandbox, `lean-go init` scaffolds a proof project, and
+`lean-go attest` and a binary-level differential harness extend the checks
+from generated Go to the compiled binary. The Adler-32 example gains a proved
+checksum combination. [Release notes](docs/releases/v0.1.0-alpha.21.md)
+
+**Breaking**
+
+- Regenerate proof evidence with this version: `check-proofs` refuses evidence
+  from `lean-go-proof-evidence/v1` to `v4`. IR (`lean-go-ir/v25`) and
+  manifest schemas are unchanged.
+
+**Changes**
 
 - The [Adler-32 example](examples/proofs/adler32#independent-chunks) adds
   the root `Adler32.combine` and the generated `RunCombine(left, right,
@@ -48,6 +64,14 @@ Development changes after `v0.1.0-alpha.20`:
   evidence naming that manifest and the Go release. `--verify` rebuilds and
   compares. This records provenance; the Go compiler stays trusted
   ([binary attestations](docs/binary-attestation.md)).
+- The repository gains a [security policy](SECURITY.md), a
+  [threat model](THREAT_MODEL.md) and an [agent guide](AGENTS.md); the threat
+  model and the policy describe the opt-in `check-proofs --sandbox`.
+- Tags matching `v*` run a release evidence workflow that attaches the
+  walkthrough receipt, the commit it ran on and `SHA256SUMS` to the GitHub
+  release. CI also installs bubblewrap so the `--sandbox` tests run, attests
+  and verifies the clamp example binary, runs the binary differential harness
+  under qemu, and extracts the Lean archive on Windows with 7z.
 
 ## v0.1.0-alpha.20 (2026-12-04)
 
